@@ -48,12 +48,13 @@ function unlocked(c,ns,i){return i===0||passed(c,ns[i-1])}
 const AU=new Audio();AU.preload='auto';let audTok=0;
 let PACK=null,PIDX=null,PACK2=null,PIDX2=null;const BLOBS={};
 const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),Promise.all(['a0.dat','a1.dat','a2.dat','a3.dat','a4.dat'].map(n=>fetch(n).then(r=>r.blob()))).then(ps=>new Blob(ps))]).then(([i,b])=>{PIDX=i;PACK=b}).catch(()=>{});
+let PACK3=null,PIDX3=null;const pack3Ready=fetch('audio3.json').then(r=>r.json()).then(j=>Promise.all(Array.from({length:j.parts},(_,i)=>fetch('c'+i+'.dat').then(r=>r.blob()))).then(ps=>{PIDX3=j.idx;PACK3=new Blob(ps)})).catch(()=>{});
 const pack2Ready=fetch('audio2.json').then(r=>r.json()).then(i=>fetch('b0.dat').then(r=>r.blob()).then(b=>{PIDX2=i;PACK2=b})).catch(()=>{});
-function clipURL(name){if(!BLOBS[name]){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e||!P)return null;BLOBS[name]=URL.createObjectURL(P.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
+function clipURL(name){if(!BLOBS[name]){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e&&PIDX3&&PIDX3[name]){e=PIDX3[name];P=PACK3}if(!e||!P)return null;BLOBS[name]=URL.createObjectURL(P.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
 function stopAudio(){audTok++;BK++;BKON=false;AU.pause()}
 let BK=0,BKON=false;
 function playA(name,rate){if(!playA._c){BK++;BKON=false}if(S&&S.seq){S.auto=false;S.seq=null}const my=++audTok;return new Promise(async res=>{
- if(!PACK)await packReady;if(my!==audTok||!PACK){res();return}
+ if(!PACK)await packReady;if(!PACK3)await pack3Ready;if(my!==audTok||!PACK){res();return}
  const u=clipURL(name);if(!u){res();return}
  AU.onended=()=>{if(my===audTok)res()};AU.onerror=()=>{res()};
  AU.muted=false;AU.src=u;AU.playbackRate=rate||1;
@@ -61,8 +62,9 @@ function playA(name,rate){if(!playA._c){BK++;BKON=false}if(S&&S.seq){S.auto=fals
  const chk=setInterval(()=>{if(my!==audTok){clearInterval(chk);res()}},200);AU.addEventListener('ended',()=>clearInterval(chk),{once:true})})}
 const rate=()=>ST.set.slow?0.75:1;
 /* ---------- chrome ---------- */
-function brand(){return `<div class="brand"><img src="icon-192.png" alt=""><span>إيطاليا بالعربي</span><span class="chip sp">${svg('flame')} ${AR(streak())} أيام</span></div>`}
-function nav(on){const t=[['home','الرئيسية','#/'],['quiz','كويز سريع','#/quick'],['book','القواعد','#/grammar'],['flame','تقدمي','#/progress']];
+const dayW=n=>n===1?'١ يوم':n===2?'يومين':AR(n)+(n>=11?' يوم':' أيام');
+function brand(){return `<div class="brand"><img src="icon-192.png" alt=""><span>إيطاليا بالعربي</span><span class="chip sp">${svg('flame')} ${dayW(streak())}</span></div>`}
+function nav(on){const t=[['home','الرئيسية','#/'],['user','تدرّب','#/practice'],['quiz','كويز','#/quick'],['book','القواعد','#/grammar'],['flame','تقدمي','#/progress']];
  $('#nav').innerHTML=t.map(([i,l,h])=>`<a href="${h}" class="${on===h?'on':''}">${svg(i)}${l}</a>`).join('')}
 const back=(h,l)=>`<a class="back" href="${h}">${svg('prev')}${l||'رجوع'}</a>`;
 /* ---------- home ---------- */
@@ -71,6 +73,7 @@ function viewHome(){stopAudio();nav('#/');
  const words=CATS.flatMap(c=>c.groups.flatMap(g=>g.cards.filter(k=>k.t==='w')));const d=new Date();const w=words[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%words.length];
  APP.innerHTML=brand()+`<div class="head"><div class="h1">أهلاً يا بيتر</div><div class="sub">اختار القسم اللي عايز تذاكره · كلمات وجمل</div></div>
  <div class="today"><div class="t"><div class="l">كلمة النهارده</div><div class="it">${w.it}</div><div class="ar">${w.ar}</div></div><button class="round" onclick="A.say('${w.ai}')" aria-label="استمع">${svg('spk')}</button></div>
+ <div class="sec">تدرّب على الكلام <span class="new">جديد</span></div><div class="row3"><a href="#/practice" style="background:#c8443a">${svg('user')}<span>محادثات يومية</span></a><a href="#/practice" style="background:#2f6fb3">${svg('spk')}<span>تمارين سماع</span></a><a href="#/grammar" style="background:#7b55b5">${svg('book')}<span>قواعد أكتر</span></a></div><div class="sec">الأقسام</div>
  <div class="grid">${CATS.map(c=>{const[p,t]=catProg(c);const cards=c.groups.length*10;return `<a class="cat" href="#/cat/${c.id}" style="background:${c.color};text-decoration:none"><span class="ic">${svg(c.icon)}</span><span><b>${c.name}</b><small>${AR(c.groups.length)} ${c.groups.length>2?'مجموعات':'مجموعة'} · ${AR(cards)} كارت</small><div class="bar"><i style="width:${p/t*100}%"></i></div></span></a>`}).join('')}</div>`}
 /* ---------- category ---------- */
 function viewCat(id){stopAudio();nav('#/');const c=cat(id);const ns=nodesOf(c);let cur=ns.findIndex((n,i)=>unlocked(c,ns,i)&&!passed(c,n));
@@ -182,7 +185,7 @@ function renderQ(){const q=Q.qs[Q.i];const tot=Q.qs.length;
 function renderRes(){const ok=Q.mode==='quick'||Q.score>=Q.pass;const tot=Q.qs.length;const perfect=Q.score===tot;
  if(Q.mode==='node'){const k=key(Q.c,Q.n);if(ok&&(ST.done[k]===undefined||Q.score>ST.done[k])){ST.done[k]=Q.score}if(perfect)ST.perfect=(ST.perfect||0)+1;save()}
  const ns=Q.mode==='node'?nodesOf(Q.c):[];const nxt=ns[ns.findIndex(n=>n.id===Q.n.id)+1];
- APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:${ok?'#1f8a4c':'#c8443a'}">${svg(ok?'trophy':'x')}</div><div class="big">${AR(Q.score)} / ${AR(tot)}</div><div class="h1" style="margin-top:8px">${Q.mode==='quick'?'برافو! خلّصت الكويز':ok?'برافو! نجحت':'قريب! محتاج '+AR(Q.pass)+' على الأقل'}</div><div class="sub" style="margin:8px 0 18px">${Q.mode==='node'?(ok?(nxt?'المجموعة اللي بعدها اتفتحت':'خلّصت القسم ده كله'):'راجع الكروت وجرب تاني'):'كمّل كل يوم عشان السلسلة متتقطعش'}</div>
+ APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:${ok?'#1f8a4c':'#c8443a'}">${svg(ok?'trophy':'x')}</div><div class="big">${AR(Q.score)} من ${AR(tot)}</div><div class="h1" style="margin-top:8px">${Q.mode==='quick'?'برافو! خلّصت الكويز':ok?'برافو! نجحت':'قريب! محتاج '+AR(Q.pass)+' على الأقل'}</div><div class="sub" style="margin:8px 0 18px">${Q.mode==='node'?(ok?(nxt?'المجموعة اللي بعدها اتفتحت':'خلّصت القسم ده كله'):'راجع الكروت وجرب تاني'):'كمّل كل يوم عشان السلسلة متتقطعش'}</div>
  ${Q.mode==='node'?(ok?(nxt?`<button class="btn g" onclick="location.hash='#/cat/${Q.c.id}'">كمّل للمجموعة اللي بعدها</button>`:`<button class="btn g" onclick="location.hash='#/'">رجوع للأقسام</button>`):`<button class="btn g" onclick="location.hash='#/study/${Q.c.id}/${Q.n.id}'">راجع الكروت</button><div style="height:10px"></div><button class="btn o" onclick="location.hash='#/quiz/${Q.c.id}/${Q.n.id}';location.reload()">جرب الكويز تاني</button>`):`<button class="btn g" onclick="location.hash='#/quick';A.rq()">كويز تاني</button>`}</div>`}
 /* ---------- grammar ---------- */
 function viewGrammar(){stopAudio();nav('#/grammar');
@@ -232,6 +235,62 @@ const A={
  regram(){viewGram(G.i)}
 };
 window.A=A;
+
+/* ---------- practice: dialogues + listening ---------- */
+ST.dlg=ST.dlg||{};ST.lst=ST.lst||{};
+function viewPractice(){stopAudio();nav('#/practice');D=null;L=null;
+ const row=(href,ic,col,t,s,done)=>`<a class="li" href="${href}"><span class="ic" style="background:${col}">${svg(ic)}</span><span class="txt"><b>${t}</b><span class="s">${s}</span></span>${done!==undefined?`<span class="pill ok">${svg('check')} ${AR(done)}</span>`:'<span class="pill">ابدأ</span>'}</a>`;
+ APP.innerHTML=brand()+`<div class="head"><div class="h1">تدرّب</div><div class="sub">اتكلم، اسمع، وافهم</div></div><div class="sec">محادثات يومية</div>`+
+ DLG.map((d,i)=>row('#/dlg/'+i,d.icon,d.color,d.title,AR(d.steps.length)+' ردود · '+AR(d.voc.length)+' كلمات',ST.dlg[d.id])).join('')+
+ `<div class="sec">تمارين سماع</div>`+LST.map((l,i)=>row('#/lst/'+i,'spk',l.color,l.title,'نص قصير · '+AR(l.q.length)+' أسئلة',ST.lst[l.id])).join('')}
+let D=null;
+function viewDlg(i){stopAudio();nav('#/practice');const d=DLG[i];if(!d)return viewPractice();markDay();
+ D={i,d,step:0,hist:[],score:0,miss:0,wrong:[],done:false,ch:null,tok:0};dlgStep()}
+function dlgStep(){const st=D.d.steps[D.step];D.ch=shuffle(st.ch.map((c,j)=>j));D.wrong=[];D.got=false;renderDlg();const t=++D.tok;playA(st.ai,rate())}
+function renderDlg(){const d=D.d,st=d.steps[D.step];
+ const hist=D.hist.map(h=>`<div class="bub l"><button class="play" onclick="A.dsay('${h.n}')">${svg('spk')}</button><span class="it">${h.s.it}</span><div class="tr">${h.s.ar}</div></div><div class="bub r"><span class="it">${h.c.it}</span><div class="tr">${h.c.ar}</div></div>`).join('');
+ if(D.done){const tot=d.steps.length,good=D.score;ST.dlg[d.id]=Math.max(ST.dlg[d.id]||0,good);save();
+  APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">${d.title}</div><div class="sub">خلّصت الحوار</div></div>`+hist+`<div class="res" style="padding:14px 24px"><div class="big">${AR(good)} من ${AR(tot)}</div><div class="sub">رديت صح من أول مرة ${AR(good)} مرة من ${AR(tot)}</div></div>
+  <div class="sec">كلمات الحوار</div>`+d.voc.map((v,j)=>`<div class="vc"><div class="w"><b class="it">${v.it}</b><span>${v.ar}</span><button class="play" onclick="A.dvoc(${j})">${svg('spk')}</button></div><div class="it ex">${v.ex}</div><div class="exa">${v.exar}</div><button class="mini ${ST.mem['dlg|'+v.it]?'on':''}" onclick="A.dmem(${j})">${ST.mem['dlg|'+v.it]?'اتحفظت ✓':'حافظها'}</button></div>`).join('')+`<div style="margin:12px 24px"><button class="btn g" onclick="viewDlg(${D.i})">إعادة الحوار</button></div><div style="margin:8px 24px"><button class="btn o" onclick="location.hash='#/practice'">رجوع</button></div>`;return}
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">${d.title}</div><div class="sub">رد ${AR(D.step+1)} من ${AR(d.steps.length)}</div></div><div class="prog"><i style="width:${D.step/d.steps.length*100}%"></i></div><div style="height:8px"></div>`+hist+
+ (D.got?'':`<div class="bub l"><button class="play" onclick="A.dsay('${D.step}')">${svg('spk')}</button><span class="it">${st.it}</span><div class="tr">${st.ar}</div></div>`)+
+ (D.got?'':'<div class="sub" style="text-align:center;margin:10px 0 2px">اختار ردك</div>')+
+ (D.got?[]:D.ch).map((j,k)=>{const c=st.ch[j];const ok=j===0;const w=D.wrong.includes(j);const show=D.got&&ok;
+  return `<button class="opt it ch ${show?'ok':''} ${w?'no':''}" ${D.got?'disabled':''} onclick="A.dpick(${j})">${c.it}<small>${c.ar}</small>${w?`<em>${c.why}</em>`:''}</button>`}).join('')+
+ (D.got?`<div style="margin:12px 24px"><button class="btn g" onclick="A.dnext()">${D.step===d.steps.length-1?'خلّص':'التالي'}</button></div>`:'')}
+let L=null;
+function viewLst(i){stopAudio();nav('#/practice');const l=LST[i];if(!l)return viewPractice();markDay();
+ L={i,l,cur:-1,play:false,tok:0,tr:false,slow:false,ph:'listen',q:0,score:0,ans:false,opts:l.q.map(q=>shuffle([q.ok.it,...q.no.map(x=>x.it)]))};renderLst()}
+function renderLst(){const l=L.l;
+ if(L.ph==='res'){const tot=l.q.length;ST.lst[l.id]=Math.max(ST.lst[l.id]||0,L.score);save();
+  APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="res"><div class="c" style="background:${L.score>=2?'#1f8a4c':'#c8443a'}">${svg(L.score>=2?'trophy':'x')}</div><div class="big">${AR(L.score)} من ${AR(tot)}</div><div class="h1" style="margin-top:8px">${L.score===tot?'ممتاز! فهمت كل حاجة':L.score>=2?'كويس! اسمع تاني وجرب':'اسمع النص تاني وجرب'}</div></div><div style="margin:8px 24px"><button class="btn g" onclick="viewLst(${L.i})">اسمع تاني</button></div><div style="margin:8px 24px"><button class="btn o" onclick="location.hash='#/practice'">رجوع</button></div>`;return}
+ if(L.ph==='quiz'){const q=l.q[L.q];const opts=L.opts[L.q];const ans=q.ok.it;
+  APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">${l.title}</div><div class="sub">سؤال ${AR(L.q+1)} من ${AR(l.q.length)}</div></div><div class="prog"><i style="width:${L.q/l.q.length*100}%"></i></div>
+  <div class="q"><div class="p">اسمع تاني لو محتاج</div><div class="w it" style="font-size:22px">${q.it}</div><div class="p">${q.ar}</div><button class="round" style="margin:10px auto 0" onclick="A.lsay(${L.q})">${svg('spk')}</button></div>`+
+  opts.map((o,j)=>{const ar=[q.ok,...q.no].find(x=>x.it===o).ar;const st=L.ans?(o===ans?'ok':(L.pick===j?'no':'')):'';return `<button class="opt it ch ${st}" ${L.ans?'disabled':''} onclick="A.lpick(${j})">${o}<small>${ar}</small></button>`}).join('')+
+  (L.ans?`<div class="fb ${L.pickOk?'ok':'no'}">${L.pickOk?'صح!':'غلط. الصح: '}<span class="it" style="font-weight:800">${L.pickOk?'':ans}</span></div><div style="margin:8px 24px"><button class="btn g" onclick="A.lnext()">${L.q===l.q.length-1?'النتيجة':'التالي'}</button></div>`:'');return}
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">${l.title}</div><div class="sub">اسمع واقرا النص وانت بتتابع</div></div>
+  <div class="gbox"><div class="row" style="padding:0;align-items:center"><button class="round" style="width:56px;height:56px" onclick="A.lplay()">${svg(L.play?'pause':'play')}</button><button class="chip ${L.slow?'on':''}" onclick="A.lslow()">${L.slow?'سرعة بطيئة':'سرعة عادي'}</button><button class="chip ${L.tr?'on':''}" onclick="A.ltr()">${L.tr?'الترجمة ظاهرة':'الترجمة'}</button></div></div>
+  <div class="gbox lt">${l.s.map((s,j)=>`<div class="ls ${L.cur===j?'cur':''}" onclick="A.lsent(${j})"><div class="it">${s.it}</div>${L.tr?`<div class="a">${s.ar}</div>`:''}</div>`).join('')}</div>
+  <div style="margin:10px 24px"><button class="btn g" onclick="A.lq()">ابدأ الأسئلة</button></div><div class="note">دوس على أي جملة تسمعها لوحدها</div>`}
+async function lstPlay(from){const my=++L.tok;L.play=true;renderLst();const l=L.l;
+ for(let j=from;j<l.s.length;j++){if(!L||L.tok!==my)return;L.cur=j;renderLst();await playA(l.s[j].ai,L.slow?0.75:1);if(!L||L.tok!==my)return;await sleep(500)}
+ if(L&&L.tok===my){L.play=false;L.cur=-1;renderLst()}}
+Object.assign(A,{
+ dsay(n){const st=D.d.steps[+n];playA(st.ai,rate())},
+ dpick(j){if(D.got)return;const st=D.d.steps[D.step];const c=st.ch[j];playA(c.ai,rate());
+  if(j===0){D.got=true;if(!D.wrong.length)D.score++;D.hist.push({n:String(D.step),s:st,c});renderDlg()}else{if(!D.wrong.includes(j))D.wrong.push(j);renderDlg()}},
+ dnext(){D.hist.pop&&0;if(D.step>=D.d.steps.length-1){D.done=true;stopAudio();renderDlg()}else{D.step++;dlgStep()}},
+ dvoc(j){const v=D.d.voc[j];(async()=>{const id=++BK;const ok=()=>id===BK;await pc(v.ai,rate());if(ok()){await sleep(400);await pc(v.aa,1)}if(ok()){await sleep(400);await pc(v.ei,rate())}if(ok()){await sleep(400);await pc(v.ea,1)}})()},
+ dmem(j){const v=D.d.voc[j];const k='dlg|'+v.it;if(ST.mem[k])delete ST.mem[k];else ST.mem[k]=1;save();renderDlg()},
+ lplay(){if(L.play){L.tok++;L.play=false;stopAudio();renderLst()}else lstPlay(L.cur>=0?L.cur:0)},
+ lslow(){L.slow=!L.slow;renderLst()},ltr(){L.tr=!L.tr;renderLst()},
+ lsent(j){L.tok++;L.cur=j;L.play=false;renderLst();playA(L.l.s[j].ai,L.slow?0.75:1)},
+ lq(){L.tok++;L.play=false;stopAudio();L.ph='quiz';L.q=0;L.ans=false;renderLst();A.lsay(0)},
+ lsay(i){playA(L.l.q[i].ai,1)},
+ lpick(j){if(L.ans)return;const q=L.l.q[L.q];L.ans=true;L.pick=j;L.pickOk=L.opts[L.q][j]===q.ok.it;if(L.pickOk)L.score++;renderLst()},
+ lnext(){L.q++;L.ans=false;if(L.q>=L.l.q.length)L.ph='res';renderLst();if(L.ph==='quiz')A.lsay(L.q)}
+});
 /* ---------- router ---------- */
 function route(){const h=location.hash.replace(/^#\/?/,'').split('/');window.scrollTo(0,0);
  try{
@@ -243,6 +302,9 @@ function route(){const h=location.hash.replace(/^#\/?/,'').split('/');window.scr
  else if(h[0]==='grammar')viewGrammar();
  else if(h[0]==='gram')viewGram(+h[1]);
  else if(h[0]==='progress')viewProgress();
+ else if(h[0]==='practice')viewPractice();
+ else if(h[0]==='dlg')viewDlg(+h[1]);
+ else if(h[0]==='lst')viewLst(+h[1]);
  else viewHome()}catch(e){APP.innerHTML='<div class="gbox"><p>حصلت مشكلة. <a href="#/">ارجع للرئيسية</a></p></div>';console.error(e)}}
 window.addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
