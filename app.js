@@ -47,7 +47,7 @@ function unlocked(c,ns,i){return i===0||passed(c,ns[i-1])}
 /* ---------- audio ---------- */
 const AU=new Audio();AU.preload='auto';let audTok=0;
 let PACK=null,PIDX=null;const BLOBS={};
-const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),fetch('audio.bin').then(r=>r.blob())]).then(([i,b])=>{PIDX=i;PACK=b}).catch(()=>{});
+const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),Promise.all(['a0.dat','a1.dat','a2.dat','a3.dat','a4.dat'].map(n=>fetch(n).then(r=>r.blob()))).then(ps=>new Blob(ps))]).then(([i,b])=>{PIDX=i;PACK=b}).catch(()=>{});
 function clipURL(name){if(!BLOBS[name]){const e=PIDX[name];if(!e)return null;BLOBS[name]=URL.createObjectURL(PACK.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
 function stopAudio(){audTok++;AU.pause()}
 function playA(name,rate){const my=++audTok;return new Promise(async res=>{
