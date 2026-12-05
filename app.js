@@ -28,7 +28,7 @@ const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const $=s=>document.querySelector(s);
 const APP=$('#app');
 /* ---------- state ---------- */
-let ST=JSON.parse(localStorage.getItem('iba')||'null')||{done:{},mem:{},days:[],set:{rep:2,ara:true,slow:false}};
+let ST=JSON.parse(localStorage.getItem('iba')||'null')||{done:{},mem:{},days:[],set:{rep:2,ara:true,slow:false,mode:'w'}};
 const save=()=>localStorage.setItem('iba',JSON.stringify(ST));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function markDay(){const t=today();if(!ST.days.includes(t)){ST.days.push(t);save()}}
@@ -46,9 +46,10 @@ const passed=(c,n)=>ST.done[key(c,n)]!==undefined;
 function unlocked(c,ns,i){return i===0||passed(c,ns[i-1])}
 /* ---------- audio ---------- */
 const AU=new Audio();AU.preload='auto';let audTok=0;
-let PACK=null,PIDX=null;const BLOBS={};
+let PACK=null,PIDX=null,PACK2=null,PIDX2=null;const BLOBS={};
 const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),Promise.all(['a0.dat','a1.dat','a2.dat','a3.dat','a4.dat'].map(n=>fetch(n).then(r=>r.blob()))).then(ps=>new Blob(ps))]).then(([i,b])=>{PIDX=i;PACK=b}).catch(()=>{});
-function clipURL(name){if(!BLOBS[name]){const e=PIDX[name];if(!e)return null;BLOBS[name]=URL.createObjectURL(PACK.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
+fetch('audio2.json').then(r=>r.json()).then(i=>fetch('b0.dat').then(r=>r.blob()).then(b=>{PIDX2=i;PACK2=b})).catch(()=>{});
+function clipURL(name){if(!BLOBS[name]){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e||!P)return null;BLOBS[name]=URL.createObjectURL(P.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
 function stopAudio(){audTok++;AU.pause()}
 function playA(name,rate){const my=++audTok;return new Promise(async res=>{
  if(!PACK)await packReady;if(my!==audTok||!PACK){res();return}
@@ -91,12 +92,14 @@ function renderStudy(full){const n=S.n,total=S.cards.length;
  if(full){APP.innerHTML=brand()+back('#/cat/'+S.c.id,S.c.name)+`<div class="head"><div class="h1">${S.n.type==='review'?'مراجعة':'مجموعة '+AR(S.n.gi+1)}</div><div class="sub" id="cnt"></div></div><div class="prog"><i id="pb"></i></div><div id="cw"></div><div class="row" style="margin-top:12px"><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" onclick="A.go(-1)">${svg('prev')} السابق</button><button class="btn g" style="flex:1.3;font-size:14px;white-space:nowrap" id="autob" onclick="A.auto()"></button><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" onclick="A.go(1)">التالي ${svg('next')}</button></div><div id="pnl"></div><div class="note" id="rn"></div><div style="margin:14px 24px"><button class="btn g" style="background:#d9822b" onclick="location.hash='#/quiz/${S.c.id}/${S.n.id}'">ابدأ الكويز ${svg('next')}</button></div>`}
  $('#cnt').textContent='كارت '+AR(S.i+1)+' من '+AR(total);$('#pb').style.width=((S.i+1)/total*100)+'%';$('#cw').innerHTML=cardHTML();
  $('#autob').innerHTML=S.auto?svg('pause')+' إيقاف':svg('play')+' تشغيل تلقائي';
- $('#rn').innerHTML=svg('repeat')+' تكرار: '+AR(ST.set.rep)+' مرات · '+(ST.set.slow?'سرعة بطيئة':'سرعة عادي')+' · <a href="javascript:A.panel()" style="color:#1f8a4c;font-weight:700">إعدادات</a>';
- $('#pnl').innerHTML=S.panel?`<div class="panel"><div class="lbl">عدد مرات تكرار النطق الإيطالي</div><div class="seg">${[1,2,3,5].map(x=>`<button class="${ST.set.rep===x?'on':''}" onclick="A.set('rep',${x})">${AR(x)}</button>`).join('')}</div><div class="lbl">سرعة النطق</div><div class="seg"><button class="${!ST.set.slow?'on':''}" onclick="A.set('slow',false)">عادي</button><button class="${ST.set.slow?'on':''}" onclick="A.set('slow',true)">بطيء</button></div><div class="lbl">نطق المعنى بالعربي في التشغيل التلقائي</div><div class="seg"><button class="${ST.set.ara?'on':''}" onclick="A.set('ara',true)">شغّل</button><button class="${!ST.set.ara?'on':''}" onclick="A.set('ara',false)">اقفل</button></div></div>`:''}
+ $('#rn').innerHTML=svg('repeat')+' تكرار: '+AR(ST.set.rep)+' مرات · '+(ST.set.mode==='ws'?'كلمة + جملة':'كلمة بس')+' · '+(ST.set.slow?'سرعة بطيئة':'سرعة عادي')+' · <a href="javascript:A.panel()" style="color:#1f8a4c;font-weight:700">إعدادات</a>';
+ $('#pnl').innerHTML=S.panel?`<div class="panel"><div class="lbl">عدد مرات تكرار النطق الإيطالي</div><div class="seg">${[1,2,3,5].map(x=>`<button class="${ST.set.rep===x?'on':''}" onclick="A.set('rep',${x})">${AR(x)}</button>`).join('')}</div><div class="lbl">نمط التشغيل التلقائي</div><div class="seg"><button class="${ST.set.mode!=='ws'?'on':''}" onclick="A.set('mode','w')">كلمة بس</button><button class="${ST.set.mode==='ws'?'on':''}" onclick="A.set('mode','ws')">كلمة + جملة</button></div><div class="lbl">سرعة النطق</div><div class="seg"><button class="${!ST.set.slow?'on':''}" onclick="A.set('slow',false)">عادي</button><button class="${ST.set.slow?'on':''}" onclick="A.set('slow',true)">بطيء</button></div><div class="lbl">نطق المعنى بالعربي في التشغيل التلقائي</div><div class="seg"><button class="${ST.set.ara?'on':''}" onclick="A.set('ara',true)">شغّل</button><button class="${!ST.set.ara?'on':''}" onclick="A.set('ara',false)">اقفل</button></div></div>`:''}
 async function autoLoop(tok){while(S&&S.auto&&tok===S.tok){const k=S.cards[S.i];S.flip=false;renderStudy();
   for(let r=0;r<ST.set.rep&&S.auto&&tok===S.tok;r++){await playA(k.ai,rate());await sleep(600)}
+  const ws=ST.set.mode==='ws'&&k.ei;
+  if(ws){await sleep(300);if(!(S.auto&&tok===S.tok))return;await playA(k.ei,rate());await sleep(600)}
   if(!(S.auto&&tok===S.tok))return;S.flip=true;renderStudy();
-  if(ST.set.ara){await playA(k.aa,1)}await sleep(1400);
+  if(ST.set.ara){await playA(k.aa,1);if(ws&&k.ea&&S.auto&&tok===S.tok){await sleep(600);await playA(k.ea,1)}}await sleep(1400);
   if(!(S.auto&&tok===S.tok))return;
   if(S.i<S.cards.length-1){S.i++}else{S.auto=false;S.flip=false;renderStudy();return}}}
 /* ---------- quiz ---------- */
