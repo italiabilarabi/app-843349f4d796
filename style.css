@@ -113,3 +113,12 @@ nav a.on{color:#1f8a4c;font-weight:800}
 .mic{width:76px;height:76px;border-radius:50%;background:#c8443a;color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;margin:12px auto 6px;box-shadow:0 0 0 10px #c8443a22}.mic.on{animation:pu 1s infinite}
 @keyframes pu{50%{box-shadow:0 0 0 18px #c8443a11}}
 .vc.cur{background:#fff0cf}button:disabled{opacity:.45}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 20px 20px}
+.tile{position:relative;border-radius:22px;padding:14px;color:#fff;min-height:140px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 12px #0002;text-decoration:none}
+.tile .tic{width:40px;height:40px;border-radius:12px;background:#ffffff33;display:flex;align-items:center;justify-content:center}
+.tile .tic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-size:16px;display:block;line-height:1.35}.tile small{font-size:11px;opacity:.92;display:block;margin-top:2px}
+.tile .dueb{position:absolute;top:-6px;left:-6px;background:#fff;color:#c8443a;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:800;box-shadow:0 1px 4px #0003}
+
+.who{display:block;font-size:11px;font-weight:700;opacity:.8;margin-bottom:2px}.bub.l .who{color:#a8456b}.bub.r .who{color:#fff}

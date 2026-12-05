@@ -237,32 +237,44 @@ window.A=A;
 /* ---------- practice: dialogues + listening ---------- */
 ST.dlg=ST.dlg||{};ST.lst=ST.lst||{};
 function viewPractice(){stopAudio();nav('#/practice');D=null;L=null;
+ const due=srsDue().length;
+ const tile=(href,ic,col,t,sub,badge)=>`<a class="tile" href="${href}" style="background:${col}">${badge?`<span class="dueb">${AR(badge)}</span>`:''}<span class="tic">${svg(ic)}</span><span><b>${t}</b><small>${sub}</small></span></a>`;
+ APP.innerHTML=brand()+`<div class="head"><div class="h1">تدرّب</div><div class="sub">اختار القسم اللي عايزه</div></div><div class="tiles">`+
+ tile('#/read','book','#2f6fb3','اسمع واقرا',AR(LST.length)+' نصوص مع تلوين الجملة')+
+ tile('#/dlgs','cup','#c8443a','محادثات يومية',AR(DLG.length)+' محادثات')+
+ tile('#/srs','repeat','#1f8a4c','مراجعة النهارده',due?AR(due)+' كلمات مستنياك':'مفيش كلمات دلوقتي',due)+
+ tile('#/freq','star','#d9822b','الأكتر استخدامًا',AR(FREQN)+' كلمة · ٤ مستويات')+
+ tile('#/pron','spk','#a8456b','نطق: قول وقارن','سجّل صوتك وقارن')+
+ tile('#/sit','file','#2a8a8a','مواقف من حياتك',AR(SIT.length)+' مواقف')+`</div>`}
+function viewDlgs(){stopAudio();nav('#/practice');
  const row=(href,ic,col,t,s,done)=>`<a class="li" href="${href}"><span class="ic" style="background:${col}">${svg(ic)}</span><span class="txt"><b>${t}</b><span class="s">${s}</span></span>${done!==undefined?`<span class="pill ok">${svg('check')} ${AR(done)}</span>`:'<span class="pill">ابدأ</span>'}</a>`;
- APP.innerHTML=brand()+`<div class="head"><div class="h1">تدرّب</div><div class="sub">اتكلم، اسمع، وافهم</div></div><div class="sec">تدريب ذكي <span class="new">جديد</span></div>`+
- row('#/srs','repeat','#1f8a4c','مراجعة النهارده',srsDue().length?AR(srsDue().length)+' كلمة مستنياك':'مفيش كلمات مستحقة دلوقتي')+
- row('#/freq','star','#d9822b','الكلمات الأكتر استخدام',AR(FREQN)+' كلمة في ٤ مستويات')+
- row('#/pron','spk','#c8443a','نطق: قول وقارن','سجّل صوتك واسمعه جنب المدرب')+
- row('#/sit','file','#2f6fb3','مواقف من حياتك','دكتور، إقامة، إيجار، بنك، شغل، مواصلات')+
- `<div class="sec">محادثات يومية</div>`+
- DLG.map((d,i)=>row('#/dlg/'+i,d.icon,d.color,d.title,AR(d.steps.length)+' ردود · '+AR(d.voc.length)+' كلمات',ST.dlg[d.id])).join('')+
- `<div class="sec">تمارين سماع</div>`+LST.map((l,i)=>row('#/lst/'+i,'spk',l.color,l.title,'نص قصير · '+AR(l.q.length)+' أسئلة',ST.lst[l.id])).join('')}
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">محادثات يومية</div><div class="sub">اختار محادثة واتدرّب على الردود</div></div>`+DLG.map((d,i)=>row('#/dlg/'+i,d.icon,d.color,d.title,AR(d.steps.length)+' ردود · '+AR(d.voc.length)+' كلمات',ST.dlg[d.id])).join('')}
 let D=null;
-function viewDlg(i){stopAudio();nav('#/practice');const d=DLG[i];if(!d)return viewPractice();markDay();
+async function viewDlg(i){stopAudio();nav('#/practice');const d=DLG[i];if(!d)return viewPractice();markDay();
+ try{await loadPack('dv')}catch(e){}if(location.hash!=='#/dlg/'+i)return;
  D={i,d,step:0,hist:[],score:0,miss:0,wrong:[],done:false,ch:null,tok:0};dlgStep()}
 function dlgStep(){const st=D.d.steps[D.step];D.ch=shuffle(st.ch.map((c,j)=>j));D.wrong=[];D.got=false;renderDlg();const t=++D.tok;playA(st.ai,rate())}
 function renderDlg(){const d=D.d,st=d.steps[D.step];
- const hist=D.hist.map(h=>`<div class="bub l"><button class="play" onclick="A.dsay('${h.n}')">${svg('spk')}</button><span class="it">${h.s.it}</span><div class="tr">${h.s.ar}</div></div><div class="bub r"><span class="it">${h.c.it}</span><div class="tr">${h.c.ar}</div></div>`).join('');
+ const hist=D.hist.map(h=>`<div class="bub l"><small class="who">هي · صوت ست</small><button class="play" onclick="A.dsay('${h.n}')">${svg('spk')}</button><span class="it">${h.s.it}</span><div class="tr">${h.s.ar}</div></div><div class="bub r"><small class="who">أنت · صوت راجل</small><span class="it">${h.c.it}</span><div class="tr">${h.c.ar}</div></div>`).join('');
  if(D.done){const tot=d.steps.length,good=D.score;ST.dlg[d.id]=Math.max(ST.dlg[d.id]||0,good);save();
   APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">${d.title}</div><div class="sub">خلّصت الحوار</div></div>`+hist+`<div class="res" style="padding:14px 24px"><div class="big">${AR(good)} من ${AR(tot)}</div><div class="sub">رديت صح من أول مرة ${AR(good)} مرة من ${AR(tot)}</div></div>
+  <div style="margin:4px 24px 8px"><a class="btn g" href="#/dlgfull/${D.i}" style="text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px">${svg('play')} اسمع الحوار كامل واقراه</a></div>
   <div class="sec">كلمات الحوار</div>`+d.voc.map((v,j)=>`<div class="vc"><div class="w"><b class="it">${v.it}</b><span>${v.ar}</span><button class="play" onclick="A.dvoc(${j})">${svg('spk')}</button></div><div class="it ex">${v.ex}</div><div class="exa">${v.exar}</div><button class="mini ${ST.mem['dlg|'+v.it]?'on':''}" onclick="A.dmem(${j})">${ST.mem['dlg|'+v.it]?'اتحفظت ✓':'حافظها'}</button></div>`).join('')+`<div style="margin:12px 24px"><button class="btn g" onclick="viewDlg(${D.i})">إعادة الحوار</button></div><div style="margin:8px 24px"><button class="btn o" onclick="location.hash='#/practice'">رجوع</button></div>`;return}
  APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">${d.title}</div><div class="sub">رد ${AR(D.step+1)} من ${AR(d.steps.length)}</div></div><div class="prog"><i style="width:${D.step/d.steps.length*100}%"></i></div><div style="height:8px"></div>`+hist+
- (D.got?'':`<div class="bub l"><button class="play" onclick="A.dsay('${D.step}')">${svg('spk')}</button><span class="it">${st.it}</span><div class="tr">${st.ar}</div></div>`)+
+ (D.got?'':`<div class="bub l"><small class="who">هي · صوت ست</small><button class="play" onclick="A.dsay('${D.step}')">${svg('spk')}</button><span class="it">${st.it}</span><div class="tr">${st.ar}</div></div>`)+
  (D.got?'':'<div class="sub" style="text-align:center;margin:10px 0 2px">اختار ردك</div>')+
  (D.got?[]:D.ch).map((j,k)=>{const c=st.ch[j];const ok=j===0;const w=D.wrong.includes(j);const show=D.got&&ok;
   return `<button class="opt it ch ${show?'ok':''} ${w?'no':''}" ${D.got?'disabled':''} onclick="A.dpick(${j})">${c.it}<small>${c.ar}</small>${w?`<em>${c.why}</em>`:''}</button>`}).join('')+
  (D.got?`<div style="margin:12px 24px"><button class="btn g" onclick="A.dnext()">${D.step===d.steps.length-1?'خلّص':'التالي'}</button></div>`:'')}
 let L=null;
-function viewLst(i){stopAudio();nav('#/practice');const l=LST[i];if(!l)return viewPractice();markDay();
+function viewRead(){stopAudio();nav('#/practice');
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">اسمع واقرا</div><div class="sub">اسمع النص وهو مكتوب قدامك، والجملة اللي بتتقال بتتلوّن. بعدها أسئلة فهم.</div></div>`+LST.map((l,i)=>`<a class="li" href="#/lst/${i}"><span class="ic" style="background:${l.color}">${svg('book')}</span><span class="txt"><b>${l.title}</b><span class="s">${AR(l.s.length)} جمل · ${AR(l.q.length)} أسئلة</span></span>${ST.lst[l.id]!==undefined?`<span class="pill ok">${svg('check')} ${AR(ST.lst[l.id])}</span>`:'<span class="pill">ابدأ</span>'}</a>`).join('')}
+async function viewDlgFull(i){stopAudio();nav('#/practice');const d=DLG[i];if(!d)return viewDlgs();markDay();
+ try{await loadPack('dv')}catch(e){}if(location.hash!=='#/dlgfull/'+i)return;
+ const s=[];d.steps.forEach(st=>{s.push({it:st.it,ar:st.ar,ai:st.ai,who:'them'});const c=st.ch.find(x=>!x.why)||st.ch[0];s.push({it:c.it,ar:c.ar,ai:c.ai,who:'me'})});
+ L={i:-1,l:{title:d.title,s,q:[],dlg:true,di:i},cur:-1,play:false,tok:0,tr:false,slow:false,ph:'listen',q:0,score:0,ans:false,opts:[]};renderLst()}
+async function viewLst(i){stopAudio();nav('#/practice');const l=LST[i];if(!l)return viewPractice();markDay();
+ if(l.pk){APP.innerHTML=brand()+back('#/read','اسمع واقرا')+`<div class="head"><div class="h1">${l.title}</div><div class="sub">جاري تحميل الصوت...</div></div>`;try{await loadPack(l.pk)}catch(e){}if(location.hash!=='#/lst/'+i)return}
  L={i,l,cur:-1,play:false,tok:0,tr:false,slow:false,ph:'listen',q:0,score:0,ans:false,opts:l.q.map(q=>shuffle([q.ok.it,...q.no.map(x=>x.it)]))};renderLst()}
 function renderLst(){const l=L.l;
  if(L.ph==='res'){const tot=l.q.length;ST.lst[l.id]=Math.max(ST.lst[l.id]||0,L.score);save();
@@ -272,10 +284,10 @@ function renderLst(){const l=L.l;
   <div class="q"><div class="p">اسمع تاني لو محتاج</div><div class="w it" style="font-size:22px">${q.it}</div><div class="p">${q.ar}</div><button class="round" style="margin:10px auto 0" onclick="A.lsay(${L.q})">${svg('spk')}</button></div>`+
   opts.map((o,j)=>{const ar=[q.ok,...q.no].find(x=>x.it===o).ar;const st=L.ans?(o===ans?'ok':(L.pick===j?'no':'')):'';return `<button class="opt it ch ${st}" ${L.ans?'disabled':''} onclick="A.lpick(${j})">${o}<small>${ar}</small></button>`}).join('')+
   (L.ans?`<div class="fb ${L.pickOk?'ok':'no'}">${L.pickOk?'صح!':'غلط. الصح: '}<span class="it" style="font-weight:800">${L.pickOk?'':ans}</span></div><div style="margin:8px 24px"><button class="btn g" onclick="A.lnext()">${L.q===l.q.length-1?'النتيجة':'التالي'}</button></div>`:'');return}
- APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">${l.title}</div><div class="sub">اسمع واقرا النص وانت بتتابع</div></div>
+ APP.innerHTML=brand()+(l.dlg?back('#/dlg/'+l.di,'رجوع'):back('#/practice','تدرّب'))+`<div class="head"><div class="h1">${l.title}</div><div class="sub">${l.dlg?'الحوار كامل: اسمعه واقراه وانت بتتابع':'اسمع واقرا النص وانت بتتابع'}</div></div>
   <div class="gbox"><div class="row" style="padding:0;align-items:center"><button class="round" style="width:56px;height:56px" onclick="A.lplay()">${svg(L.play?'pause':'play')}</button><button class="chip ${L.slow?'on':''}" onclick="A.lslow()">${L.slow?'سرعة بطيئة':'سرعة عادي'}</button><button class="chip ${L.tr?'on':''}" onclick="A.ltr()">${L.tr?'الترجمة ظاهرة':'الترجمة'}</button></div></div>
-  <div class="gbox lt">${l.s.map((s,j)=>`<div class="ls ${L.cur===j?'cur':''}" onclick="A.lsent(${j})"><div class="it">${s.it}</div>${L.tr?`<div class="a">${s.ar}</div>`:''}</div>`).join('')}</div>
-  <div style="margin:10px 24px"><button class="btn g" onclick="A.lq()">ابدأ الأسئلة</button></div><div class="note">دوس على أي جملة تسمعها لوحدها</div>`}
+  <div class="gbox lt">${l.s.map((s,j)=>`<div class="ls ${L.cur===j?'cur':''}" onclick="A.lsent(${j})" ${s.who==='me'?'style="margin-right:26px;background:#e4f3ea;border-color:#1f8a4c"':s.who?'style="margin-left:26px;background:#fff"':''}>${s.who?`<small style="color:${s.who==='me'?'#1f8a4c':'#a8456b'};font-weight:700">${s.who==='me'?'أنت · صوت راجل':'هي · صوت ست'}</small>`:''}<div class="it">${s.it}</div>${L.tr?`<div class="a">${s.ar}</div>`:''}</div>`).join('')}</div>
+  ${l.dlg?'':'<div style="margin:10px 24px"><button class="btn g" onclick="A.lq()">ابدأ الأسئلة</button></div>'}<div class="note">دوس على أي جملة تسمعها لوحدها</div>`}
 async function lstPlay(from){const my=++L.tok;L.play=true;renderLst();const l=L.l;
  for(let j=from;j<l.s.length;j++){if(!L||L.tok!==my)return;L.cur=j;renderLst();await playA(l.s[j].ai,L.slow?0.75:1);if(!L||L.tok!==my)return;await sleep(500)}
  if(L&&L.tok===my){L.play=false;L.cur=-1;renderLst()}}
@@ -425,6 +437,9 @@ function route(){SWIPE=null;const h=location.hash.replace(/^#\/?/,'').split('/')
  else if(h[0]==='progress')viewProgress();
  else if(h[0]==='practice')viewPractice();
  else if(h[0]==='dlg')viewDlg(+h[1]);
+ else if(h[0]==='read')viewRead();
+ else if(h[0]==='dlgfull')viewDlgFull(+h[1]);
+ else if(h[0]==='dlgs')viewDlgs();
  else if(h[0]==='lst')viewLst(+h[1]);
  else if(h[0]==='srs')viewSrs();
  else if(h[0]==='freq'){if(h[1]===undefined)viewFreq();else if(h[2]===undefined)viewFreqLevel(+h[1]);else viewFreqGroup(+h[1],+h[2])}
