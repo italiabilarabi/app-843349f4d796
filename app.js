@@ -74,7 +74,7 @@ function viewHome(){stopAudio();nav('#/');
  const words=CATS.flatMap(c=>c.groups.flatMap(g=>g.cards.filter(k=>k.t==='w')));const d=new Date();const w=words[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%words.length];
  APP.innerHTML=brand()+`<div class="head"><div class="h1">أهلاً يا بيتر</div><div class="sub">اختار القسم اللي عايز تذاكره · كلمات وجمل</div></div>
  <div class="today"><div class="t"><div class="l">كلمة النهارده</div><div class="it">${w.it}</div><div class="ar">${w.ar}</div></div><button class="round" onclick="A.say('${w.ai}')" aria-label="استمع">${svg('spk')}</button></div>
- ${srsDue().length?`<a class="today" href="#/srs" style="text-decoration:none;color:inherit"><div class="t"><div class="l">مراجعة النهارده</div><div class="it" style="font-family:inherit;direction:rtl;font-size:17px">${AR(srsDue().length)} كلمة مستنياك</div></div><span class="round">${svg('repeat')}</span></a>`:''}<div class="sec">تدرّب على الكلام <span class="new">جديد</span></div><div class="row3"><a href="#/practice" style="background:#c8443a">${svg('user')}<span>محادثات يومية</span></a><a href="#/practice" style="background:#2f6fb3">${svg('spk')}<span>تمارين سماع</span></a><a href="#/grammar" style="background:#7b55b5">${svg('book')}<span>قواعد أكتر</span></a></div><div class="sec">الأقسام</div>
+ ${srsDue().length?`<a class="today" href="#/srs" style="text-decoration:none;color:inherit"><div class="t"><div class="l">مراجعة النهارده</div><div class="it" style="font-family:inherit;direction:rtl;font-size:17px">${AR(srsDue().length)} كلمة مستنياك</div></div><span class="round">${svg('repeat')}</span></a>`:''}${planCard(true)}<div class="sec">تدرّب على الكلام <span class="new">جديد</span></div><div class="row3"><a href="#/practice" style="background:#c8443a">${svg('user')}<span>محادثات يومية</span></a><a href="#/practice" style="background:#2f6fb3">${svg('spk')}<span>تمارين سماع</span></a><a href="#/grammar" style="background:#7b55b5">${svg('book')}<span>قواعد أكتر</span></a></div><div class="sec">الأقسام</div>
  <div class="grid">${CATS.map(c=>{const[p,t]=catProg(c);const cards=c.groups.length*10;return `<a class="cat" href="#/cat/${c.id}" style="background:${c.color};text-decoration:none"><span class="ic">${svg(c.icon)}</span><span><b>${c.name}</b><small>${AR(c.groups.length)} ${c.groups.length>2?'مجموعات':'مجموعة'} · ${AR(cards)} كارت</small><div class="bar"><i style="width:${p/t*100}%"></i></div></span></a>`}).join('')}</div>`}
 /* ---------- category ---------- */
 function viewCat(id){stopAudio();nav('#/');const c=cat(id);const ns=nodesOf(c);let cur=ns.findIndex((n,i)=>unlocked(c,ns,i)&&!passed(c,n));
@@ -204,7 +204,7 @@ function viewProgress(){stopAudio();nav('#/progress');
  const catsDone=CATS.filter(c=>{const ns=nodesOf(c);return ns.every(n=>passed(c,n))}).length;
  const dn=['أ','ا','ث','أ','خ','ج','س'];const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([['ح','ن','ث','ر','خ','ج','س'][d.getDay()],ST.days.includes(f)])}
  const B=[['star','أول نجاح',groups>=1],['book','١٠ مجموعات',groups>=10],['flame','٣ أيام ورا بعض',sk>=3],['flame','٧ أيام ورا بعض',sk>=7],['check','٢٠ كلمة محفوظة',mem>=20],['trophy','كويز كامل ١٠/١٠',(ST.perfect||0)>=1],['cup','سيد الأكل',(()=>{const c=cat('food');return nodesOf(c).every(n=>passed(c,n))})()],['briefcase','سيد الشغل',(()=>{const c=cat('work');return nodesOf(c).every(n=>passed(c,n))})()],['hash','عمّ الأرقام',(()=>{const c=cat('numbers');return nodesOf(c).every(n=>passed(c,n))})()]];
- APP.innerHTML=brand()+`<div class="head"><div class="h1">تقدمي</div><div class="sub">السلسلة اليومية والإنجازات</div></div>
+ APP.innerHTML=brand()+`<div class="head"><div class="h1">تقدمي</div><div class="sub">السلسلة اليومية والإنجازات</div></div>${planCard()}
  <div class="streak">${svg('flame')}<div class="n">${AR(sk)} ${sk===1?'يوم':'أيام'} ورا بعض</div><div style="font-size:13px;opacity:.92">${ST.days.includes(today())?'برافو! كده خلّصت نشاط النهارده':'ذاكر النهارده عشان تحافظ على السلسلة'}</div><div class="days">${days.map(d=>`<i class="${d[1]?'on':''}">${d[0]}</i>`).join('')}</div></div>
  <div class="stats"><div>${svg('book')}<b>${AR(mem)}</b><small>كلمة محفوظة</small></div><div>${svg('check')}<b>${AR(groups)}</b><small>مجموعات خلصت</small></div><div>${svg('grid')}<b>${AR(catsDone)}</b><small>أقسام خلصت</small></div></div>
  <div class="gbox"><b>إنجازاتك</b><div class="badges">${B.map(b=>`<div class="badge ${b[2]?'on':''}"><div class="b">${svg(b[0])}</div>${b[1]}</div>`).join('')}</div></div>
@@ -425,6 +425,63 @@ Object.assign(A,{
 /* ---------- router ---------- */
 let SWIPE=null;(()=>{let sx=0,sy=0,t0=0,on=false;document.addEventListener('touchstart',e=>{if(!SWIPE||e.touches.length!==1){on=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;t0=Date.now();on=true},{passive:true});
 document.addEventListener('touchend',e=>{if(!on||!SWIPE)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2&&Date.now()-t0<1200){if(e.cancelable)e.preventDefault();SWIPE(dx<0?1:-1)}},{passive:false})})();
+
+/* ---------- weekly plan ---------- */
+ST.plan=ST.plan||{run:null,t:{}};
+const DS=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const WDAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const WDN=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const SKL=[['star','#d9822b','كلمات الأسبوع الجديدة'],['cup','#c8443a','محادثة + نطق'],['cap','#7b55b5','درس قواعد + كويز'],['book','#2f6fb3','اسمع واقرا نص'],['file','#2a8a8a','مواقف من حياتك + نطق'],['quiz','#d9822b','مراجعة شاملة + كويز'],['trophy','#c8443a','تحدي الأسبوع (كويز)']];
+const weekNo=()=>Math.floor((Date.now()/864e5+4)/7);
+function weekDates(){const d=new Date();d.setDate(d.getDate()-d.getDay());return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return DS(x)})}
+function nextGroups(n){const o=[];for(let li=0;li<FREQ.length&&o.length<n;li++){const gs=groupsOf(FREQ[li]);for(let gi=0;gi<gs.length&&o.length<n;gi++)if(!ST.fq[FREQ[li].id+'/'+gi])o.push([li,gi])}return o}
+function pick(arr,doneFn){const w=weekNo();let i=arr.findIndex((x,k)=>!doneFn(x,k));return i<0?w%arr.length:i}
+function planSteps(d){
+ const W=[],K=[];const due=srsDue().length;const ng=nextGroups(2);
+ if(due)W.push({h:'#/srs',l:'مراجعة النهارده',sub:AR(due)+' كلمة مستنياك',ic:'repeat',c:'#1f8a4c'});
+ if(d!==6&&ng[0])W.push({h:'#/freq/'+ng[0][0]+'/'+ng[0][1],l:'كلمات جديدة',sub:FREQ[ng[0][0]].title+' · مجموعة '+AR(ng[0][1]+1),ic:'star',c:'#d9822b'});
+ const pr={h:'#/pron/f',l:'نطق: قول وقارن',sub:'سجّل صوتك وقارن',ic:'spk',c:'#a8456b'};
+ if(d===0){if(ng[1])K.push({h:'#/freq/'+ng[1][0]+'/'+ng[1][1],l:'كلمات الأسبوع الجديدة',sub:FREQ[ng[1][0]].title+' · مجموعة '+AR(ng[1][1]+1),ic:'star',c:'#d9822b'});else if(ng[0]&&d===0&&!W.some(x=>x.l==='كلمات جديدة'))0}
+ if(d===1){const i=pick(DLG,x=>ST.dlg[x.id]);K.push({h:'#/dlg/'+i,l:'محادثة: '+DLG[i].title,sub:AR(DLG[i].steps.length)+' ردود',ic:DLG[i].icon,c:DLG[i].color},pr)}
+ if(d===2){const i=pick(GRAM,(x,k)=>ST.done['gram/'+k]);K.push({h:'#/gram/'+i,l:'درس قواعد + كويز',sub:GRAM[i].title,ic:'cap',c:'#7b55b5'})}
+ if(d===3){const i=pick(LST,x=>ST.lst[x.id]!==undefined);K.push({h:'#/lst/'+i,l:'اسمع واقرا',sub:LST[i].title,ic:'book',c:'#2f6fb3'})}
+ if(d===4){const i=weekNo()%SIT.length;K.push({h:'#/sit/'+i,l:'موقف: '+SIT[i].title,sub:AR(SIT[i].ph.length)+' جمل',ic:'file',c:'#2a8a8a'},pr)}
+ if(d===5)K.push({h:'#/quick',l:'مراجعة شاملة: كويز',sub:'أسئلة من كل الأقسام',ic:'quiz',c:'#d9822b'});
+ if(d===6)K.push({h:'#/quick',l:'تحدي الأسبوع: كويز',sub:'اختبر نفسك',ic:'trophy',c:'#c8443a'});
+ return {W,K}}
+function planProg(){const ds=weekDates();let n=0;ds.forEach(x=>{const t=ST.plan.t[x]||{};n+=(t.w?1:0)+(t.s?1:0)});return n}
+function planCard(home){const d=new Date().getDay(),t=ST.plan.t[DS(new Date())]||{};const n=(t.w?1:0)+(t.s?1:0);
+ return `<a class="plc" href="#/plan" style="background:#1f8a4c"><span class="pi">${svg('check')}</span><span class="pt"><b>خطة الأسبوع</b><small>${n>=2?'خلّصت مهام النهارده ✓':'النهارده ('+WDAYS[d]+'): '+SKL[d][2]+' · ٢٠ دقيقة'}</small></span><span class="pp">${AR(planProg())}/١٤</span></a>`}
+function viewPlan(a,b){stopAudio();nav('#/progress');markDay();const today=new Date().getDay(),ds=weekDates();
+ if(a==='done'){APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:#1f8a4c">${svg('trophy')}</div><div class="h1">خلّصت خطة النهارده</div><div class="sub" style="margin-top:6px">أحسنت، كمّل بكره. تقدم الأسبوع: ${AR(planProg())} من ١٤ مهمة</div></div><div style="margin:8px 24px"><a class="btn g" href="#/plan" style="text-decoration:none">رجوع للخطة</a></div>`;return}
+ if(a==='d'){const d=+b;const isT=d===today;const {W,K}=planSteps(d);const t=ST.plan.t[ds[d]]||{};
+  const stp=x=>`<div class="step"><div class="ic2" style="background:${x.c}">${svg(x.ic)}</div><div class="t"><b>${x.l}</b><span>${x.sub}</span></div></div>`;
+  const run=ST.plan.run&&ST.plan.run.date===DS(new Date());
+  APP.innerHTML=brand()+back('#/plan','خطة الأسبوع')+`<div class="head"><div class="h1">${WDAYS[d]}${isT?' · النهارده':''}</div><div class="sub">٢٠ دقيقة · مهمتين${t.w&&t.s?' · خلّصتهم ✓':''}</div></div>
+  <div class="sec">١. الكلمات (٨ دقايق) ${t.w?'✓':''}</div>${W.length?W.map(stp).join(''):`<div class="gbox"><p>مفيش كلمات مستحقة دلوقتي. خد المهمة دي خلصانة.</p></div>`}
+  <div class="sec">٢. ${SKL[d][2]} (١٢ دقيقة) ${t.s?'✓':''}</div>${K.length?K.map(stp).join(''):`<div class="gbox"><p>${SKL[d][2]}</p></div>`}`+
+  (isT?`<div style="margin:16px 24px"><button class="btn g" style="font-size:18px;padding:18px" onclick="A.plstart()">${run&&ST.plan.run.i>0?'كمّل اليوم':'ابدأ اليوم'}</button></div><div class="note">بعد كل مهمة دوس "خلّصت" في الشريط اللي تحت عشان تروح للمهمة اللي بعدها.</div>`:`<div class="note">${d>today?'الأيام الجاية بتتفتح في يومها.':'اليوم ده عدّى.'}</div>`);return}
+ const rows=WDAYS.map((n,i)=>{const t=ST.plan.t[ds[i]]||{};const dot=ok=>`<span class="dot ${ok?'ok':''}">${ok?svg('check'):''}</span>`;
+  return `<a class="day ${i===today?'today':''}" href="#/plan/d/${i}"><div class="dh"><span class="dn">${n}${i===today?' · النهارده':''}</span><span class="dm">٢٠ د</span></div><div class="tk"><i style="background:#1f8a4c">${svg('repeat')}</i><b>${i===6?'كلمات: مراجعة الأسبوع':'كلمات: جديد + مراجعة'}</b><small>٨ د</small>${dot(t.w)}</div><div class="tk"><i style="background:${SKL[i][1]}">${svg(SKL[i][0])}</i><b>${SKL[i][2]}</b><small>١٢ د</small>${dot(t.s)}</div></a>`}).join('');
+ const n=planProg();
+ APP.innerHTML=brand()+back('#/progress','تقدمي')+`<div class="head"><div class="h1">خطة الأسبوع</div><div class="sub">٢٠ دقيقة في اليوم · كلمات كل يوم + مهارة مختلفة</div></div><div class="prg"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span>تقدم الأسبوع</span><span>${AR(n)} من ١٤ مهمة</span></div><div class="bar" style="background:#e3e0d6;margin-top:8px"><i style="width:${n/14*100}%;background:#1f8a4c"></i></div></div>`+rows+`<div style="margin:12px 24px"><a class="btn g" href="#/plan/d/${today}" style="text-decoration:none;font-size:18px;padding:18px;display:block;text-align:center">ابدأ اليوم</a></div>`}
+function planBar(){let b=document.getElementById('plb');const r=ST.plan.run;const on=r&&r.date===DS(new Date())&&!/^#\/plan/.test(location.hash);
+ if(!on){if(b)b.remove();document.body.classList.remove('hasplb');return}
+ if(!b){b=document.createElement('div');b.id='plb';b.className='plbar';document.body.appendChild(b)}
+ document.body.classList.add('hasplb');const s=r.steps[r.i];
+ b.innerHTML=`<span class="pl">خطة اليوم · ${AR(r.i+1)} من ${AR(r.steps.length)}<small>${s.l}</small></span><button onclick="A.plnext()">${r.i>=r.steps.length-1?'خلّصت اليوم':'خلّصت ‹'}</button><button class="x" onclick="A.plstop()" aria-label="إيقاف">${svg('x')}</button>`}
+Object.assign(A,{
+ plstart(){const d=new Date().getDay(),k=DS(new Date());const r=ST.plan.run;if(r&&r.date===k&&r.i>0&&r.i<r.steps.length){location.hash=r.steps[r.i].h;return}
+  const {W,K}=planSteps(d);const steps=[...W.map(x=>({...x,task:'w'})),...K.map(x=>({...x,task:'s'}))];
+  ST.plan.t[k]=ST.plan.t[k]||{};if(!W.length)ST.plan.t[k].w=1;if(!K.length)ST.plan.t[k].s=1;
+  if(!steps.length){save();location.hash='#/plan/done';return}
+  ST.plan.run={date:k,steps,i:0};save();location.hash=steps[0].h},
+ plnext(){const r=ST.plan.run;if(!r)return;stopAudio();const k=r.date;ST.plan.t[k]=ST.plan.t[k]||{};const cur=r.steps[r.i],nx=r.steps[r.i+1];
+  if(!nx||nx.task!==cur.task)ST.plan.t[k][cur.task]=1;
+  r.i++;if(r.i>=r.steps.length){ST.plan.run=null;save();location.hash='#/plan/done';return}
+  save();location.hash=r.steps[r.i].h},
+ plstop(){ST.plan.run=null;save();planBar();if(!/^#\/plan/.test(location.hash))0}
+});
 function route(){SWIPE=null;const h=location.hash.replace(/^#\/?/,'').split('/');window.scrollTo(0,0);
  try{
  if(!h[0])viewHome();
@@ -438,6 +495,7 @@ function route(){SWIPE=null;const h=location.hash.replace(/^#\/?/,'').split('/')
  else if(h[0]==='practice')viewPractice();
  else if(h[0]==='dlg')viewDlg(+h[1]);
  else if(h[0]==='read')viewRead();
+ else if(h[0]==='plan')viewPlan(h[1],h[2]);
  else if(h[0]==='dlgfull')viewDlgFull(+h[1]);
  else if(h[0]==='dlgs')viewDlgs();
  else if(h[0]==='lst')viewLst(+h[1]);
@@ -445,6 +503,6 @@ function route(){SWIPE=null;const h=location.hash.replace(/^#\/?/,'').split('/')
  else if(h[0]==='freq'){if(h[1]===undefined)viewFreq();else if(h[2]===undefined)viewFreqLevel(+h[1]);else viewFreqGroup(+h[1],+h[2])}
  else if(h[0]==='sit'){if(h[1]===undefined)viewSit();else viewSitOne(+h[1])}
  else if(h[0]==='pron'){if(h[1]===undefined)viewPron();else viewPronWord(h.slice(1).join('/'))}
- else viewHome()}catch(e){APP.innerHTML='<div class="gbox"><p>حصلت مشكلة. <a href="#/">ارجع للرئيسية</a></p></div>';console.error(e)}}
+ else viewHome()}catch(e){APP.innerHTML='<div class="gbox"><p>حصلت مشكلة. <a href="#/">ارجع للرئيسية</a></p></div>';console.error(e)}planBar()}
 window.addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
