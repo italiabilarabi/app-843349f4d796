@@ -50,7 +50,8 @@ let PACK=null,PIDX=null,PACK2=null,PIDX2=null;const BLOBS={};
 const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),Promise.all(['a0.dat','a1.dat','a2.dat','a3.dat','a4.dat'].map(n=>fetch(n).then(r=>r.blob()))).then(ps=>new Blob(ps))]).then(([i,b])=>{PIDX=i;PACK=b}).catch(()=>{});
 let PACK3=null,PIDX3=null;const pack3Ready=fetch('audio3.json').then(r=>r.json()).then(j=>Promise.all(Array.from({length:j.parts},(_,i)=>fetch('c'+i+'.dat').then(r=>r.blob()))).then(ps=>{PIDX3=j.idx;PACK3=new Blob(ps)})).catch(()=>{});
 const pack2Ready=fetch('audio2.json').then(r=>r.json()).then(i=>fetch('b0.dat').then(r=>r.blob()).then(b=>{PIDX2=i;PACK2=b})).catch(()=>{});
-function clipURL(name){if(!BLOBS[name]){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e&&PIDX3&&PIDX3[name]){e=PIDX3[name];P=PACK3}if(!e||!P)return null;BLOBS[name]=URL.createObjectURL(P.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
+const LZ={};function loadPack(n){if(LZ[n])return LZ[n].p;const p=fetch(n+'.json').then(r=>r.json()).then(j=>Promise.all(Array.from({length:j.parts},(_,i)=>fetch(n+'_'+i+'.dat').then(r=>r.blob()))).then(ps=>{LZ[n].idx=j.idx;LZ[n].blob=new Blob(ps)}));LZ[n]={p};return p}
+function clipURL(name){if(!BLOBS[name]){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e&&PIDX3&&PIDX3[name]){e=PIDX3[name];P=PACK3}if(!e)for(const n in LZ){const z=LZ[n];if(z.idx&&z.idx[name]){e=z.idx[name];P=z.blob;break}}if(!e||!P)return null;BLOBS[name]=URL.createObjectURL(P.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
 function stopAudio(){audTok++;BK++;BKON=false;AU.pause()}
 let BK=0,BKON=false;
 function playA(name,rate){if(!playA._c){BK++;BKON=false}if(S&&S.seq){S.auto=false;S.seq=null}const my=++audTok;return new Promise(async res=>{
@@ -73,7 +74,7 @@ function viewHome(){stopAudio();nav('#/');
  const words=CATS.flatMap(c=>c.groups.flatMap(g=>g.cards.filter(k=>k.t==='w')));const d=new Date();const w=words[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%words.length];
  APP.innerHTML=brand()+`<div class="head"><div class="h1">أهلاً يا بيتر</div><div class="sub">اختار القسم اللي عايز تذاكره · كلمات وجمل</div></div>
  <div class="today"><div class="t"><div class="l">كلمة النهارده</div><div class="it">${w.it}</div><div class="ar">${w.ar}</div></div><button class="round" onclick="A.say('${w.ai}')" aria-label="استمع">${svg('spk')}</button></div>
- <div class="sec">تدرّب على الكلام <span class="new">جديد</span></div><div class="row3"><a href="#/practice" style="background:#c8443a">${svg('user')}<span>محادثات يومية</span></a><a href="#/practice" style="background:#2f6fb3">${svg('spk')}<span>تمارين سماع</span></a><a href="#/grammar" style="background:#7b55b5">${svg('book')}<span>قواعد أكتر</span></a></div><div class="sec">الأقسام</div>
+ ${srsDue().length?`<a class="today" href="#/srs" style="text-decoration:none;color:inherit"><div class="t"><div class="l">مراجعة النهارده</div><div class="it" style="font-family:inherit;direction:rtl;font-size:17px">${AR(srsDue().length)} كلمة مستنياك</div></div><span class="round">${svg('repeat')}</span></a>`:''}<div class="sec">تدرّب على الكلام <span class="new">جديد</span></div><div class="row3"><a href="#/practice" style="background:#c8443a">${svg('user')}<span>محادثات يومية</span></a><a href="#/practice" style="background:#2f6fb3">${svg('spk')}<span>تمارين سماع</span></a><a href="#/grammar" style="background:#7b55b5">${svg('book')}<span>قواعد أكتر</span></a></div><div class="sec">الأقسام</div>
  <div class="grid">${CATS.map(c=>{const[p,t]=catProg(c);const cards=c.groups.length*10;return `<a class="cat" href="#/cat/${c.id}" style="background:${c.color};text-decoration:none"><span class="ic">${svg(c.icon)}</span><span><b>${c.name}</b><small>${AR(c.groups.length)} ${c.groups.length>2?'مجموعات':'مجموعة'} · ${AR(cards)} كارت</small><div class="bar"><i style="width:${p/t*100}%"></i></div></span></a>`}).join('')}</div>`}
 /* ---------- category ---------- */
 function viewCat(id){stopAudio();nav('#/');const c=cat(id);const ns=nodesOf(c);let cur=ns.findIndex((n,i)=>unlocked(c,ns,i)&&!passed(c,n));
@@ -117,7 +118,7 @@ let UNL=false;function unlockAudio(){if(UNL)return;UNL=true;if(AU.src&&!AU.pause
 const SILB=Uint8Array.from(atob('//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NkxHwAAANIAAAAAFVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV'),c=>c.charCodeAt(0));
 const BPS=6000,FR=144;
 function silence(frames){return SILB.slice(0,frames*FR)}
-function clipBlob(name){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e||!P)return null;return P.slice(e[0],e[0]+e[1])}
+function clipBlob(name){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e&&PIDX3&&PIDX3[name]){e=PIDX3[name];P=PACK3}if(!e)for(const n in LZ){const z=LZ[n];if(z.idx&&z.idx[name]){e=z.idx[name];P=z.blob;break}}if(!e||!P)return null;return P.slice(e[0],e[0]+e[1])}
 async function buildSeq(){await packReady;await pack2Ready.catch(()=>{});
  const idx=[];for(let i=S.i;i<S.cards.length;i++)idx.push(i);for(let p=0;p<2;p++)for(let i=0;i<S.cards.length;i++)idx.push(i);
  const parts=[],segs=[];let t=0;
@@ -183,7 +184,7 @@ function renderQ(){const q=Q.qs[Q.i];const tot=Q.qs.length;
  APP.innerHTML=head+`<div class="q">${qb}</div>`+q.opts.map((o,i)=>`<button class="opt ${it?'it':''}" id="o${i}" onclick="A.pick(${i})">${o}</button>`).join('')+`<div id="fb"></div>`;
  if(q.t==='p'&&!Q.ans)setTimeout(()=>playA(q.k.ai,1),300)}
 function renderRes(){const ok=Q.mode==='quick'||Q.score>=Q.pass;const tot=Q.qs.length;const perfect=Q.score===tot;
- if(Q.mode==='node'){const k=key(Q.c,Q.n);if(ok&&(ST.done[k]===undefined||Q.score>ST.done[k])){ST.done[k]=Q.score}if(perfect)ST.perfect=(ST.perfect||0)+1;save()}
+ if(Q.mode==='node'){const k=key(Q.c,Q.n);if(ok&&(ST.done[k]===undefined||Q.score>ST.done[k])){ST.done[k]=Q.score}if(perfect)ST.perfect=(ST.perfect||0)+1;if(ok)Q.n.cards.forEach(k=>srsAdd(Q.c.id+'|'+k.it));save()}
  const ns=Q.mode==='node'?nodesOf(Q.c):[];const nxt=ns[ns.findIndex(n=>n.id===Q.n.id)+1];
  APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:${ok?'#1f8a4c':'#c8443a'}">${svg(ok?'trophy':'x')}</div><div class="big">${AR(Q.score)} من ${AR(tot)}</div><div class="h1" style="margin-top:8px">${Q.mode==='quick'?'برافو! خلّصت الكويز':ok?'برافو! نجحت':'قريب! محتاج '+AR(Q.pass)+' على الأقل'}</div><div class="sub" style="margin:8px 0 18px">${Q.mode==='node'?(ok?(nxt?'المجموعة اللي بعدها اتفتحت':'خلّصت القسم ده كله'):'راجع الكروت وجرب تاني'):'كمّل كل يوم عشان السلسلة متتقطعش'}</div>
  ${Q.mode==='node'?(ok?(nxt?`<button class="btn g" onclick="location.hash='#/cat/${Q.c.id}'">كمّل للمجموعة اللي بعدها</button>`:`<button class="btn g" onclick="location.hash='#/'">رجوع للأقسام</button>`):`<button class="btn g" onclick="location.hash='#/study/${Q.c.id}/${Q.n.id}'">راجع الكروت</button><div style="height:10px"></div><button class="btn o" onclick="location.hash='#/quiz/${Q.c.id}/${Q.n.id}';location.reload()">جرب الكويز تاني</button>`):`<button class="btn g" onclick="location.hash='#/quick';A.rq()">كويز تاني</button>`}</div>`}
@@ -240,7 +241,12 @@ window.A=A;
 ST.dlg=ST.dlg||{};ST.lst=ST.lst||{};
 function viewPractice(){stopAudio();nav('#/practice');D=null;L=null;
  const row=(href,ic,col,t,s,done)=>`<a class="li" href="${href}"><span class="ic" style="background:${col}">${svg(ic)}</span><span class="txt"><b>${t}</b><span class="s">${s}</span></span>${done!==undefined?`<span class="pill ok">${svg('check')} ${AR(done)}</span>`:'<span class="pill">ابدأ</span>'}</a>`;
- APP.innerHTML=brand()+`<div class="head"><div class="h1">تدرّب</div><div class="sub">اتكلم، اسمع، وافهم</div></div><div class="sec">محادثات يومية</div>`+
+ APP.innerHTML=brand()+`<div class="head"><div class="h1">تدرّب</div><div class="sub">اتكلم، اسمع، وافهم</div></div><div class="sec">تدريب ذكي <span class="new">جديد</span></div>`+
+ row('#/srs','repeat','#1f8a4c','مراجعة النهارده',srsDue().length?AR(srsDue().length)+' كلمة مستنياك':'مفيش كلمات مستحقة دلوقتي')+
+ row('#/freq','star','#d9822b','الكلمات الأكتر استخدام',AR(FREQN)+' كلمة في ٤ مستويات')+
+ row('#/pron','spk','#c8443a','نطق: قول وقارن','سجّل صوتك واسمعه جنب المدرب')+
+ row('#/sit','file','#2f6fb3','مواقف من حياتك','دكتور، إقامة، إيجار، بنك، شغل، مواصلات')+
+ `<div class="sec">محادثات يومية</div>`+
  DLG.map((d,i)=>row('#/dlg/'+i,d.icon,d.color,d.title,AR(d.steps.length)+' ردود · '+AR(d.voc.length)+' كلمات',ST.dlg[d.id])).join('')+
  `<div class="sec">تمارين سماع</div>`+LST.map((l,i)=>row('#/lst/'+i,'spk',l.color,l.title,'نص قصير · '+AR(l.q.length)+' أسئلة',ST.lst[l.id])).join('')}
 let D=null;
@@ -282,7 +288,7 @@ Object.assign(A,{
   if(j===0){D.got=true;if(!D.wrong.length)D.score++;D.hist.push({n:String(D.step),s:st,c});renderDlg()}else{if(!D.wrong.includes(j))D.wrong.push(j);renderDlg()}},
  dnext(){D.hist.pop&&0;if(D.step>=D.d.steps.length-1){D.done=true;stopAudio();renderDlg()}else{D.step++;dlgStep()}},
  dvoc(j){const v=D.d.voc[j];(async()=>{const id=++BK;const ok=()=>id===BK;await pc(v.ai,rate());if(ok()){await sleep(400);await pc(v.aa,1)}if(ok()){await sleep(400);await pc(v.ei,rate())}if(ok()){await sleep(400);await pc(v.ea,1)}})()},
- dmem(j){const v=D.d.voc[j];const k='dlg|'+v.it;if(ST.mem[k])delete ST.mem[k];else ST.mem[k]=1;save();renderDlg()},
+ dmem(j){const v=D.d.voc[j];const k='dlg|'+v.it;if(ST.mem[k])delete ST.mem[k];else{ST.mem[k]=1;srsAdd(k)}save();renderDlg()},
  lplay(){if(L.play){L.tok++;L.play=false;stopAudio();renderLst()}else lstPlay(L.cur>=0?L.cur:0)},
  lslow(){L.slow=!L.slow;renderLst()},ltr(){L.tr=!L.tr;renderLst()},
  lsent(j){L.tok++;L.cur=j;L.play=false;renderLst();playA(L.l.s[j].ai,L.slow?0.75:1)},
@@ -290,6 +296,121 @@ Object.assign(A,{
  lsay(i){playA(L.l.q[i].ai,1)},
  lpick(j){if(L.ans)return;const q=L.l.q[L.q];L.ans=true;L.pick=j;L.pickOk=L.opts[L.q][j]===q.ok.it;if(L.pickOk)L.score++;renderLst()},
  lnext(){L.q++;L.ans=false;if(L.q>=L.l.q.length)L.ph='res';renderLst();if(L.ph==='quiz')A.lsay(L.q)}
+});
+
+/* ---------- spaced repetition ---------- */
+ST.srs=ST.srs||{};ST.fq=ST.fq||{};
+const FREQN=FREQ.reduce((a,l)=>a+l.words.length,0);
+const DAY=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)};
+const INT=[1,3,7,14,30,60];
+const ivl=n=>({1:'بكرة',3:'بعد ٣ أيام',7:'بعد أسبوع',14:'بعد أسبوعين',30:'بعد شهر',60:'بعد شهرين'}[n]);
+let _SI=null;
+function srsIndex(){if(_SI)return _SI;const m={};
+ CATS.forEach(c=>c.groups.forEach(g=>g.cards.forEach(k=>{m[c.id+'|'+k.it]={it:k.it,ar:k.ar,ai:k.ai,aa:k.aa,pk:null}})));
+ FREQ.forEach(l=>l.words.forEach(w=>{m['f|'+w.it]={it:w.it,ar:w.ar,ai:w.ai,aa:w.aa,pk:l.id}}));
+ DLG.forEach(d=>d.voc.forEach(v=>{m['dlg|'+v.it]={it:v.it,ar:v.ar,ai:v.ai,aa:v.aa,pk:null}}));
+ SIT.forEach(s=>s.ph.forEach(p=>{m['sit|'+p.it]={it:p.it,ar:p.ar,ai:p.ai,aa:p.aa,pk:'sit'}}));
+ return _SI=m}
+function srsAdd(key){if(!ST.srs[key]&&srsIndex()[key])ST.srs[key]={b:0,d:DAY()}}
+function srsDue(){const t=DAY(),m=srsIndex();return Object.keys(ST.srs).filter(k=>ST.srs[k].d<=t&&m[k])}
+if(!ST.srsInit){ST.srsInit=1;CATS.forEach(c=>nodesOf(c).forEach(n=>{if(passed(c,n))n.cards.forEach(k=>srsAdd(c.id+'|'+k.it))}));Object.keys(ST.mem).forEach(k=>{if(k.startsWith('dlg|'))srsAdd(k)});save()}
+let R=null;
+async function viewSrs(){stopAudio();nav('#/practice');markDay();R=null;
+ const keys=shuffle(srsDue()).slice(0,15);const m=srsIndex();
+ if(!keys.length){APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">مراجعة النهارده</div><div class="sub">${Object.keys(ST.srs).length?'خلصت مراجعة النهارده. ارجع بكرة!':'لسه مفيش كلمات للمراجعة. ذاكر مجموعة أو مستوى من الكلمات الأكتر استخدام وهتلاقيها هنا.'}</div></div><div style="margin:12px 24px"><a class="btn g" href="#/freq" style="text-decoration:none">الكلمات الأكتر استخدام</a></div>`;return}
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">مراجعة النهارده</div><div class="sub">جاري تحميل الصوت...</div></div>`;
+ const pk=[...new Set(keys.map(k=>m[k].pk).filter(Boolean))];
+ try{await Promise.all(pk.map(loadPack))}catch(e){}
+ if(location.hash!=='#/srs')return;
+ R={keys,i:0,show:false,good:0};renderSrs();playA(m[keys[0]].ai,rate())}
+function renderSrs(){const m=srsIndex();const tot=R.keys.length;
+ if(R.i>=tot){APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:#1f8a4c">${svg('trophy')}</div><div class="big">${AR(tot)} كلمة</div><div class="h1" style="margin-top:8px">خلّصت مراجعة النهارده</div><div class="sub">الكلمات اللي غلطت فيها هترجع بكرة.</div></div><div style="margin:8px 24px"><button class="btn g" onclick="location.hash='#/practice'">رجوع</button></div>`;return}
+ const key=R.keys[R.i],k=m[key],b=ST.srs[key].b;
+ const nb={h:0,o:Math.max(1,Math.min(5,b+1)),e:Math.max(2,Math.min(5,b+2))};
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">مراجعة النهارده</div><div class="sub">كارت ${AR(R.i+1)} من ${AR(tot)}</div></div><div class="prog"><i style="width:${R.i/tot*100}%"></i></div>
+ <div class="q" style="margin-top:14px"><div class="p">إيه معنى الكلمة دي؟</div><div class="w it" style="font-size:${k.it.length>22?22:34}px">${k.it}</div><button class="round" style="margin:6px auto 0" onclick="A.ssay(0)">${svg('spk')}</button>
+ ${R.show?`<div class="ans">${k.ar}</div><button class="round sm" style="margin:6px auto 0" onclick="A.ssay(1)">${svg('spk')}</button>`:''}</div>`+
+ (R.show?`<div class="sub" style="text-align:center;margin:12px 0 2px">كانت الكلمة دي عليك إزاي؟</div><div class="grade"><button style="background:#c8443a" onclick="A.sgrade('h')">صعبة<small>${ivl(INT[nb.h])}</small></button><button style="background:#d9822b" onclick="A.sgrade('o')">تمام<small>${ivl(INT[nb.o])}</small></button><button style="background:#1f8a4c" onclick="A.sgrade('e')">سهلة<small>${ivl(INT[nb.e])}</small></button></div>`:`<div style="margin:12px 24px"><button class="btn g" onclick="A.sshow()">اكشف المعنى</button></div>`)}
+/* ---------- most-frequent words ---------- */
+function groupsOf(l){const g=[];for(let i=0;i<l.words.length;i+=10)g.push(l.words.slice(i,i+10));return g}
+function viewFreq(){stopAudio();nav('#/practice');F=null;
+ const done=FREQ.reduce((a,l)=>a+groupsOf(l).reduce((x,g,gi)=>x+(ST.fq[l.id+'/'+gi]?g.length:0),0),0);
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">الكلمات الأكتر استخدام</div><div class="sub">ابدأ بالأهم وكمّل</div></div>
+ <div class="gbox"><b>تقدمك: ${AR(done)} من ${AR(FREQN)} كلمة</b><div class="bar" style="background:#e3e0d6;margin-top:8px"><i style="width:${done/FREQN*100}%;background:#1f8a4c"></i></div><div class="sub" style="margin-top:6px">الترتيب من قايمة تردد الكلمات في الكلام الإيطالي الحقيقي (أفلام ومسلسلات)</div></div>`+
+ FREQ.map((l,i)=>{const gs=groupsOf(l);const d=gs.filter((g,gi)=>ST.fq[l.id+'/'+gi]).length;return `<a class="li" href="#/freq/${i}"><span class="ic" style="background:${l.color};font-size:17px;font-weight:800">${AR(i+1)}</span><span class="txt"><b>${l.title}</b><span class="s">${l.sub} · ${AR(l.words.length)} كلمة</span></span><span class="pill ${d===gs.length?'ok':''}">${AR(d)}/${AR(gs.length)}</span></a>`}).join('')}
+function viewFreqLevel(i){stopAudio();nav('#/practice');const l=FREQ[i];if(!l)return viewFreq();const gs=groupsOf(l);
+ APP.innerHTML=brand()+back('#/freq','الكلمات الأكتر استخدام')+`<div class="head"><div class="h1">${l.title}</div><div class="sub">${l.sub} · كل مجموعة ١٠ كلمات</div></div>`+gs.map((g,gi)=>{const d=ST.fq[l.id+'/'+gi];return `<a class="node" href="#/freq/${i}/${gi}" style="text-decoration:none;color:inherit"><span class="num" style="background:${d?'#1f8a4c':l.color}">${d?svg('check'):AR(gi+1)}</span><span class="txt"><b>مجموعة ${AR(gi+1)}</b><span class="s it" style="display:block;font-size:12.5px">${g.slice(0,4).map(w=>w.it).join(' · ')}…</span></span></a>`}).join('')}
+let F=null;
+async function viewFreqGroup(li,gi){stopAudio();nav('#/practice');const l=FREQ[li];const g=l&&groupsOf(l)[gi];if(!g)return viewFreq();markDay();F=null;
+ APP.innerHTML=brand()+back('#/freq/'+li,l.title)+`<div class="head"><div class="h1">مجموعة ${AR(gi+1)}</div><div class="sub">جاري تحميل الصوت...</div></div>`;
+ try{await loadPack(l.id)}catch(e){}
+ if(location.hash!=='#/freq/'+li+'/'+gi)return;
+ F={li,gi,l,g,i:0,flip:false,done:false,tok:0};renderFq();fqSnd()}
+function renderFq(){const{l,g}=F;
+ if(F.done){APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:#1f8a4c">${svg('trophy')}</div><div class="h1">خلّصت المجموعة ${AR(F.gi+1)}</div><div class="sub" style="margin-top:6px">ضفنا ${AR(g.length)} كلمات لمراجعة النهارده.</div></div><div style="margin:8px 24px"><a class="btn g" href="#/srs" style="text-decoration:none">راجعهم دلوقتي</a></div><div style="margin:8px 24px"><button class="btn o" onclick="location.hash='#/freq/${F.li}'">رجوع للمستوى</button></div>`;return}
+ const w=g[F.i];
+ APP.innerHTML=brand()+back('#/freq/'+F.li,l.title)+`<div class="head"><div class="h1">مجموعة ${AR(F.gi+1)}</div><div class="sub">كلمة ${AR(F.i+1)} من ${AR(g.length)}</div></div><div class="prog"><i style="width:${(F.i+1)/g.length*100}%"></i></div>
+ <div id="cw">${F.flip?`<div class="card back" onclick="A.fqflip()"><span class="tag">كلمة رقم ${AR(l.from+gi10())}</span><div class="it" style="font-size:19px;opacity:.85">${w.it}</div><div class="ar">${w.ar}</div>${w.ex?`<div class="ex"><div class="it">${w.ex}</div><div class="a">${w.exar}</div></div>`:''}<button class="spk pb" onclick="event.stopPropagation();A.fqsay()">${svg('repeat')}<span>إعادة تشغيل</span></button></div>`:
+ `<div class="card" onclick="A.fqflip()"><span class="tag">كلمة رقم ${AR(l.from+gi10())}</span><div class="big it ${w.it.length>16?'long':''}">${w.it}</div><button class="spk pb" onclick="event.stopPropagation();A.fqsay()">${svg('spk')}<span>استمع</span></button><div class="hint">دوس على الكارت عشان تشوف المعنى</div></div>`}</div>
+ <div class="row" style="margin-top:6px"><button class="btn o" onclick="A.fqgo(-1)" ${F.i===0?'disabled':''}>${svg('next')} السابق</button><button class="btn g" onclick="A.fqgo(1)">${F.i===g.length-1?'خلّص':'التالي'} ${svg('prev')}</button></div>`}
+const gi10=()=>F.gi*10+F.i;
+async function fqBack(w){const id=++BK;BKON=true;const ok=()=>id===BK;await pc(w.aa,1);if(ok()&&w.ei){await sleep(500);if(ok()){await pc(w.ei,rate());if(ok()&&w.ea){await sleep(500);if(ok())await pc(w.ea,1)}}}if(ok())BKON=false}
+function fqSnd(){const w=F.g[F.i];if(F.flip)fqBack(w);else playA(w.ai,rate())}
+/* ---------- situations ---------- */
+let SI=null;
+function viewSit(){stopAudio();nav('#/practice');SI=null;
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">مواقف من حياتك</div><div class="sub">جمل هتحتاجها فعلاً</div></div><div class="grid">`+SIT.map((s,i)=>`<a class="cat" href="#/sit/${i}" style="background:${s.color};text-decoration:none;min-height:112px"><span class="ic">${svg(s.icon)}</span><span><b>${s.title}</b><small>${AR(s.ph.length)} جملة</small></span></a>`).join('')+`</div>`}
+async function viewSitOne(i){stopAudio();nav('#/practice');const s=SIT[i];if(!s)return viewSit();markDay();SI=null;
+ APP.innerHTML=brand()+back('#/sit','المواقف')+`<div class="head"><div class="h1">${s.title}</div><div class="sub">جاري تحميل الصوت...</div></div>`;
+ try{await loadPack('sit')}catch(e){}
+ if(location.hash!=='#/sit/'+i)return;
+ SI={i,s,cur:-1,play:false,tok:0};renderSit()}
+function renderSit(){const s=SI.s;
+ APP.innerHTML=brand()+back('#/sit','المواقف')+`<div class="head"><div class="h1">${s.title}</div><div class="sub">دوس على أي جملة تسمعها وترجمتها</div></div><div class="row" style="margin:6px 0 10px"><button class="btn g" onclick="A.sitall()">${svg(SI.play?'pause':'play')} ${SI.play?'وقّف':'شغّل الكل'}</button></div>`+
+ s.ph.map((p,j)=>`<div class="vc ${SI.cur===j?'cur':''}" onclick="A.sitsay(${j})"><div class="it" style="font-size:17px;font-weight:700">${p.it}</div><div class="exa" style="font-size:14px;margin-top:3px;color:#4b5a51">${p.ar}</div><button class="mini ${ST.srs['sit|'+p.it]?'on':''}" onclick="event.stopPropagation();A.sitmem(${j})">${ST.srs['sit|'+p.it]?'في المراجعة ✓':'ضيف للمراجعة'}</button></div>`).join('')}
+async function sitPlay(j,both){const my=++SI.tok;SI.cur=j;renderSit();const p=SI.s.ph[j];await playA(p.ai,rate());if(!SI||SI.tok!==my)return;await sleep(400);if(!SI||SI.tok!==my)return;await playA(p.aa,1);return my}
+/* ---------- pronunciation ---------- */
+const MA=new Audio();let P=null;
+function viewPron(){stopAudio();nav('#/practice');P=null;
+ APP.innerHTML=brand()+back('#/practice','تدرّب')+`<div class="head"><div class="h1">نطق</div><div class="sub">اختار الكلمات اللي عايز تتدرب عليها</div></div>`+
+ [['f','أكتر ١٠٠ كلمة استخدام','#1f8a4c']].concat(CATS.map(c=>['c:'+c.id,c.name,c.color])).map(([id,t,col])=>`<a class="li" href="#/pron/${id}" style="text-decoration:none;color:inherit"><span class="ic" style="background:${col}">${svg('spk')}</span><span class="txt"><b>${t}</b></span><span class="pill">ابدأ</span></a>`).join('')}
+async function viewPronWord(id){stopAudio();nav('#/practice');markDay();let words,pk=null;
+ if(id==='f'){words=FREQ[0].words.slice(0,100);pk='fq1'}else{const c=cat(id.slice(2));if(!c)return viewPron();words=c.groups.flatMap(g=>g.cards.filter(k=>k.t==='w'))}
+ APP.innerHTML=brand()+back('#/pron','نطق')+`<div class="head"><div class="h1">نطق</div><div class="sub">جاري تحميل الصوت...</div></div>`;
+ if(pk)try{await loadPack(pk)}catch(e){}
+ if(location.hash!=='#/pron/'+id)return;
+ P={id,words:shuffle(words),i:0,rec:false,mine:null,wm:null,wc:null,err:''};await pronCoachWave();renderPron();playA(P.words[0].ai,0.9)}
+async function waveOf(blob,n){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const buf=await ctx.decodeAudioData(await blob.arrayBuffer());ctx.close&&ctx.close();const d=buf.getChannelData(0);const step=Math.floor(d.length/n)||1;const out=[];for(let i=0;i<n;i++){let m=0;for(let j=i*step;j<Math.min(d.length,(i+1)*step);j+=8)m=Math.max(m,Math.abs(d[j]));out.push(m)}const mx=Math.max(...out)||1;return out.map(v=>v/mx)}catch(e){return null}}
+async function pronCoachWave(){const w=P.words[P.i];const b=clipBlob(w.ai);P.wc=b?await waveOf(b,28):null}
+const bars=(a,c)=>a?`<div class="wave">${a.map(v=>`<i style="height:${6+Math.round(v*38)}px;background:${c}"></i>`).join('')}</div>`:`<div class="sub" style="text-align:center;padding:12px">—</div>`;
+function renderPron(){const w=P.words[P.i];
+ APP.innerHTML=brand()+back('#/pron','نطق')+`<div class="head"><div class="h1">نطق</div><div class="sub">كلمة ${AR(P.i+1)} من ${AR(P.words.length)}</div></div>
+ <div class="q" style="margin-top:6px"><div class="p">قول الكلمة دي</div><div class="w it">${w.it}</div><div class="p">${w.ar}</div></div>
+ <div class="gbox"><div class="wrow"><button class="play" onclick="A.pcoach()">${svg('spk')}</button><b>المدرب</b></div>${bars(P.wc,'#1f8a4c')}
+ <div class="wrow"><button class="play" style="background:#c8443a" onclick="A.pmine()" ${P.mine?'':'disabled'}>${svg('play')}</button><b>صوتك</b></div>${bars(P.wm,'#c8443a')}</div>
+ ${P.err?`<div class="fb no">${P.err}</div>`:''}
+ <button class="mic ${P.rec?'on':''}" onclick="A.prec()">${svg(P.rec?'pause':'spk')}</button><div class="sub" style="text-align:center">${P.rec?'بسجّل... دوس تاني عشان توقف':'دوس وقول الكلمة'}</div>
+ <div class="row" style="margin-top:12px"><button class="btn o" onclick="A.pboth()" ${P.mine?'':'disabled'}>اسمع الاتنين ورا بعض</button><button class="btn g" onclick="A.pnext()">كلمة بعدها</button></div>
+ <div class="note">المقارنة بالسمع: اسمع المدرب وبعدين صوتك وركّز على الفرق. مفيش تصحيح أوتوماتيك.</div>`}
+Object.assign(A,{
+ sshow(){R.show=true;renderSrs();A.ssay(1)},
+ ssay(w){const k=srsIndex()[R.keys[R.i]];playA(w?k.aa:k.ai,w?1:rate())},
+ sgrade(g){const key=R.keys[R.i],b=ST.srs[key].b;const nb=g==='h'?0:g==='o'?Math.max(1,Math.min(5,b+1)):Math.max(2,Math.min(5,b+2));ST.srs[key]={b:nb,d:DAY()+INT[nb]};save();R.i++;R.show=false;renderSrs();if(R.i<R.keys.length)playA(srsIndex()[R.keys[R.i]].ai,rate())},
+ fqflip(){F.flip=!F.flip;renderFq();fqSnd()},fqsay(){fqSnd()},
+ fqgo(d){stopAudio();BK++;if(d>0&&F.i===F.g.length-1){F.g.forEach(w=>srsAdd('f|'+w.it));ST.fq[F.l.id+'/'+F.gi]=1;save();F.done=true;renderFq();return}F.i=Math.max(0,F.i+d);F.flip=false;renderFq();fqSnd()},
+ sitsay(j){SI.tok++;SI.play=false;sitPlay(j).then(()=>{if(SI)renderSit()})},
+ async sitall(){if(SI.play){SI.tok++;SI.play=false;stopAudio();renderSit();return}SI.play=true;const my=SI.tok+1;for(let j=0;j<SI.s.ph.length;j++){if(!SI||!SI.play)return;const t=await sitPlay(j);if(!SI||SI.tok!==t)return;await sleep(500)}if(SI){SI.play=false;SI.cur=-1;renderSit()}},
+ sitmem(j){const k='sit|'+SI.s.ph[j].it;if(ST.srs[k])delete ST.srs[k];else srsAdd(k);save();renderSit()},
+ pcoach(){stopAudio();playA(P.words[P.i].ai,0.9)},
+ pmine(){stopAudio();MA.src=P.mine;MA.play()},
+ async pboth(){stopAudio();await playA(P.words[P.i].ai,0.9);await sleep(300);MA.src=P.mine;MA.play()},
+ async pnext(){stopAudio();MA.pause();if(P.mine)URL.revokeObjectURL(P.mine);P.mine=null;P.wm=null;P.err='';P.i=(P.i+1)%P.words.length;await pronCoachWave();renderPron();playA(P.words[P.i].ai,0.9)},
+ async prec(){if(P.rec){P.mr.stop();return}
+  stopAudio();MA.pause();
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(st);const ch=[];mr.ondataavailable=e=>ch.push(e.data);
+   mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());P.rec=false;const b=new Blob(ch,{type:mr.mimeType||'audio/mp4'});if(P.mine)URL.revokeObjectURL(P.mine);P.mine=URL.createObjectURL(b);P.wm=await waveOf(b,28);renderPron()};
+   P.mr=mr;mr.start();P.rec=true;P.err='';renderPron();setTimeout(()=>{if(P&&P.rec&&P.mr===mr)mr.stop()},6000)}
+  catch(e){P.err='مش قادر أفتح الميكروفون. اسمح للمتصفح بالميكروفون وجرب تاني.';renderPron()}}
 });
 /* ---------- router ---------- */
 function route(){const h=location.hash.replace(/^#\/?/,'').split('/');window.scrollTo(0,0);
@@ -305,6 +426,10 @@ function route(){const h=location.hash.replace(/^#\/?/,'').split('/');window.scr
  else if(h[0]==='practice')viewPractice();
  else if(h[0]==='dlg')viewDlg(+h[1]);
  else if(h[0]==='lst')viewLst(+h[1]);
+ else if(h[0]==='srs')viewSrs();
+ else if(h[0]==='freq'){if(h[1]===undefined)viewFreq();else if(h[2]===undefined)viewFreqLevel(+h[1]);else viewFreqGroup(+h[1],+h[2])}
+ else if(h[0]==='sit'){if(h[1]===undefined)viewSit();else viewSitOne(+h[1])}
+ else if(h[0]==='pron'){if(h[1]===undefined)viewPron();else viewPronWord(h.slice(1).join('/'))}
  else viewHome()}catch(e){APP.innerHTML='<div class="gbox"><p>حصلت مشكلة. <a href="#/">ارجع للرئيسية</a></p></div>';console.error(e)}}
 window.addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});

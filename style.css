@@ -105,3 +105,11 @@ nav a.on{color:#1f8a4c;font-weight:800}
 .lt .ls{padding:8px 10px;border-radius:12px;margin-bottom:6px;cursor:pointer}.lt .ls .it{font-size:18px;line-height:1.6}.lt .ls.cur{background:#fff0cf}.lt .ls .a{font-size:13.5px;color:#4b5a51;margin-top:2px}
 
 .res .big{font-size:40px}
+
+.grade{display:flex;gap:8px;padding:0 24px;margin-top:6px}.grade button{flex:1;border-radius:16px;padding:10px 4px;text-align:center;color:#fff;font-weight:800;font-size:15px}.grade small{display:block;font-weight:500;font-size:11px;margin-top:2px}
+.ans{margin-top:14px;background:#f1efe6;border-radius:14px;padding:10px;font-size:22px;font-weight:700}
+.wave{display:flex;align-items:center;gap:3px;height:48px;direction:ltr;justify-content:center}.wave i{display:block;width:5px;border-radius:3px}
+.wrow{display:flex;align-items:center;gap:10px;margin-top:6px}.wrow .play{margin:0}
+.mic{width:76px;height:76px;border-radius:50%;background:#c8443a;color:#fff;font-size:32px;display:flex;align-items:center;justify-content:center;margin:12px auto 6px;box-shadow:0 0 0 10px #c8443a22}.mic.on{animation:pu 1s infinite}
+@keyframes pu{50%{box-shadow:0 0 0 18px #c8443a11}}
+.vc.cur{background:#fff0cf}button:disabled{opacity:.45}
