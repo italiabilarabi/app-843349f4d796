@@ -91,14 +91,11 @@ function viewStudy(cid,nid){stopAudio();nav('#/');const c=cat(cid);const n=nodes
 function cardHTML(){const k=S.cards[S.i];const long=k.it.length>16;
  const mem=ST.mem[S.c.id+'|'+k.it];
  if(!S.flip)return `<div class="card" onclick="A.flip()"><span class="tag">${k.t==='w'?'كلمة':'جملة'}</span><div class="big ic" style="--c:${S.c.color}">${svg(S.c.icon)}</div><div class="big it ${long?'long':''}">${k.it}</div><button class="spk pb" id="pbtn" onclick="event.stopPropagation();A.pbtn()"></button><div class="hint">دوس على الكارت عشان تشوف المعنى</div></div>`;
- return `<div class="card back" onclick="A.flip()"><span class="tag">${k.t==='w'?'كلمة':'جملة'}</span><div class="it" style="font-size:19px;opacity:.85">${k.it}</div><div class="ar">${k.ar}</div>${k.t==='w'?`<div class="ex"><div class="it">${k.ex}</div><div class="a">${k.exar}</div></div>`:''}<button class="spk pb" id="pbtn" onclick="event.stopPropagation();A.pbtn()"></button></div>
- <div class="row" style="margin-top:10px"><button class="btn o" style="color:${mem?'#fff':'inherit'};background:${mem?'#1f8a4c':'#fff'}" onclick="A.mem()">${mem?'اتحفظت ✓':'حافظها'}</button>${k.t==='w'?`<button class="btn o" onclick="A.sayEx()">${svg('spk')} الجملة</button>`:''}</div>`}
+ return `<div class="card back" onclick="A.flip()"><span class="tag">${k.t==='w'?'كلمة':'جملة'}</span><div class="it" style="font-size:19px;opacity:.85">${k.it}</div><div class="ar">${k.ar}</div>${k.t==='w'&&k.ex?`<div class="ex"><div class="it">${k.ex}</div><div class="a">${k.exar}</div></div>`:''}<button class="spk pb" id="pbtn" onclick="event.stopPropagation();A.pbtn()"></button></div>
+ <div class="row" style="margin-top:10px"><button class="btn o" style="color:${mem?'#fff':'inherit'};background:${mem?'#1f8a4c':'#fff'}" onclick="A.mem()">${mem?'اتحفظت ✓':'حافظها'}</button>${k.t==='w'&&k.ei?`<button class="btn o" onclick="A.sayEx()">${svg('spk')} الجملة</button>`:''}</div>`}
 function renderStudy(full){const n=S.n,total=S.cards.length;
- if(full){APP.innerHTML=brand()+back('#/cat/'+S.c.id,S.c.name)+`<div class="head"><div class="h1">${S.n.type==='review'?'مراجعة':'مجموعة '+AR(S.n.gi+1)}</div><div class="sub" id="cnt"></div></div><div class="prog"><i id="pb"></i></div><div id="cw"></div><div class="row" style="margin-top:12px"><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" onclick="A.go(-1)">${svg('prev')} السابق</button><button class="btn g" style="flex:1.3;font-size:14px;white-space:nowrap" id="autob" onclick="A.auto()"></button><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" onclick="A.go(1)">التالي ${svg('next')}</button></div><div id="pnl"></div><div class="note" id="rn"></div><div style="margin:14px 24px"><button class="btn g" style="background:#d9822b" onclick="location.hash='#/quiz/${S.c.id}/${S.n.id}'">ابدأ الكويز ${svg('next')}</button></div>`}
- {const cw=$('#cw');if(cw&&!cw._sw){cw._sw=1;let sx=0,sy=0,t0=0,on=false;
-  cw.addEventListener('touchstart',e=>{if(e.touches.length!==1){on=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;t0=Date.now();on=true},{passive:true});
-  cw.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-t0<900){e.preventDefault();A.go(dx<0?1:-1)}},{passive:false})}}
+ if(full){APP.innerHTML=brand()+back(S.fq?'#/freq/'+S.fq.li:'#/cat/'+S.c.id,S.c.name)+`<div class="head"><div class="h1">${S.n.type==='review'?'مراجعة':'مجموعة '+AR(S.n.gi+1)}</div><div class="sub" id="cnt"></div></div><div class="prog"><i id="pb"></i></div><div id="cw"></div><div class="row" style="margin-top:12px"><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" onclick="A.go(-1)">${svg('prev')} السابق</button><button class="btn g" style="flex:1.3;font-size:14px;white-space:nowrap" id="autob" onclick="A.auto()"></button><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" id="nxb" onclick="A.go(1)">التالي ${svg('next')}</button></div><div id="pnl"></div><div class="note" id="rn"></div>${S.fq?'':`<div style="margin:14px 24px"><button class="btn g" style="background:#d9822b" onclick="location.hash='#/quiz/${S.c.id}/${S.n.id}'">ابدأ الكويز ${svg('next')}</button></div>`}`}
+ SWIPE=d=>A.go(d);{const nb=$('#nxb');if(nb)nb.innerHTML=(S.i>=total-1?'خلّص':'التالي')+' '+svg('next')}
  $('#cnt').textContent='كارت '+AR(S.i+1)+' من '+AR(total);$('#pb').style.width=((S.i+1)/total*100)+'%';$('#cw').innerHTML=cardHTML();updatePbtn();
  $('#autob').innerHTML=S.auto?svg('pause')+' إيقاف':svg('play')+' تشغيل تلقائي';
  $('#rn').innerHTML=svg('repeat')+' تكرار: '+AR(ST.set.rep)+' مرات · '+(ST.set.mode==='ws'?'كلمة + جملة':'كلمة بس')+' · '+(ST.set.slow?'سرعة بطيئة':'سرعة عادي')+' · <a href="javascript:A.panel()" style="color:#1f8a4c;font-weight:700">إعدادات</a>';
@@ -218,7 +215,7 @@ const A={
  sayCard(){playA(S.cards[S.i].ai,rate())},sayAr(){playBack(S.cards[S.i])},sayEx(){playA(S.cards[S.i].ei,rate())},
  flip(){S.flip=!S.flip;renderStudy();autoSnd()},
  pbtn(){const pl=S.auto||BKON||(!AU.paused&&!AU.ended);if(pl){S.auto=false;S.tok++;stopAudio();renderStudy();return}if(S.flip)A.sayAr();else A.sayCard()},
- go(d){S.auto=false;S.tok++;stopAudio();S.i=Math.max(0,Math.min(S.cards.length-1,S.i+d));S.flip=false;renderStudy();autoSnd()},
+ go(d){if(d>0&&S.i>=S.cards.length-1){S.auto=false;S.tok++;stopAudio();if(S.fq){A.fqfin();return}location.hash='#/cat/'+S.c.id;return}S.auto=false;S.tok++;stopAudio();S.i=Math.max(0,Math.min(S.cards.length-1,S.i+d));S.flip=false;renderStudy();autoSnd()},
  auto(){if(S.auto){S.auto=false;S.seq=null;S.tok++;stopAudio();renderStudy();return}S.auto=true;const t=++S.tok;renderStudy();startSeq(t)},
  mem(){const k=S.c.id+'|'+S.cards[S.i].it;if(ST.mem[k])delete ST.mem[k];else ST.mem[k]=1;save();renderStudy()},
  panel(){S.panel=!S.panel;renderStudy()},
@@ -345,10 +342,10 @@ async function viewFreqGroup(li,gi){stopAudio();nav('#/practice');const l=FREQ[l
  APP.innerHTML=brand()+back('#/freq/'+li,l.title)+`<div class="head"><div class="h1">مجموعة ${AR(gi+1)}</div><div class="sub">جاري تحميل الصوت...</div></div>`;
  try{await loadPack(l.id)}catch(e){}
  if(location.hash!=='#/freq/'+li+'/'+gi)return;
- F={li,gi,l,g,i:0,flip:false,done:false,tok:0};renderFq();fqSnd()}
-function renderFq(){const{l,g}=F;
+ F={li,gi,l,g,i:0,flip:false,done:false,tok:0};S={c:{id:l.id,name:l.title,color:l.color,icon:'star'},n:{type:'group',gi,id:'f'+gi,cards:g},cards:g.map(w=>Object.assign({t:'w'},w)),i:0,flip:false,auto:false,tok:0,panel:false,fq:{li,gi,l}};renderStudy(true);autoSnd()}
+function renderFq(){SWIPE=null;const{l,g}=F;
  if(F.done){APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:#1f8a4c">${svg('trophy')}</div><div class="h1">خلّصت المجموعة ${AR(F.gi+1)}</div><div class="sub" style="margin-top:6px">ضفنا ${AR(g.length)} كلمات لمراجعة النهارده.</div></div><div style="margin:8px 24px"><a class="btn g" href="#/srs" style="text-decoration:none">راجعهم دلوقتي</a></div><div style="margin:8px 24px"><button class="btn o" onclick="location.hash='#/freq/${F.li}'">رجوع للمستوى</button></div>`;return}
- const w=g[F.i];
+ const w=g[F.i];SWIPE=d=>{if(d<0&&F.i===0)return;A.fqgo(d)};
  APP.innerHTML=brand()+back('#/freq/'+F.li,l.title)+`<div class="head"><div class="h1">مجموعة ${AR(F.gi+1)}</div><div class="sub">كلمة ${AR(F.i+1)} من ${AR(g.length)}</div></div><div class="prog"><i style="width:${(F.i+1)/g.length*100}%"></i></div>
  <div id="cw">${F.flip?`<div class="card back" onclick="A.fqflip()"><span class="tag">كلمة رقم ${AR(l.from+gi10())}</span><div class="it" style="font-size:19px;opacity:.85">${w.it}</div><div class="ar">${w.ar}</div>${w.ex?`<div class="ex"><div class="it">${w.ex}</div><div class="a">${w.exar}</div></div>`:''}<button class="spk pb" onclick="event.stopPropagation();A.fqsay()">${svg('repeat')}<span>إعادة تشغيل</span></button></div>`:
  `<div class="card" onclick="A.fqflip()"><span class="tag">كلمة رقم ${AR(l.from+gi10())}</span><div class="big it ${w.it.length>16?'long':''}">${w.it}</div><button class="spk pb" onclick="event.stopPropagation();A.fqsay()">${svg('spk')}<span>استمع</span></button><div class="hint">دوس على الكارت عشان تشوف المعنى</div></div>`}</div>
@@ -397,6 +394,7 @@ Object.assign(A,{
  ssay(w){const k=srsIndex()[R.keys[R.i]];playA(w?k.aa:k.ai,w?1:rate())},
  sgrade(g){const key=R.keys[R.i],b=ST.srs[key].b;const nb=g==='h'?0:g==='o'?Math.max(1,Math.min(5,b+1)):Math.max(2,Math.min(5,b+2));ST.srs[key]={b:nb,d:DAY()+INT[nb]};save();R.i++;R.show=false;renderSrs();if(R.i<R.keys.length)playA(srsIndex()[R.keys[R.i]].ai,rate())},
  fqflip(){F.flip=!F.flip;renderFq();fqSnd()},fqsay(){fqSnd()},
+ fqfin(){const{li,gi,l}=S.fq;const g=l.words?groupsOf(l)[gi]:S.cards;g.forEach(w=>srsAdd('f|'+w.it));ST.fq[l.id+'/'+gi]=1;save();F={li,gi,l,g,i:0,flip:false,done:true,tok:0};renderFq()},
  fqgo(d){stopAudio();BK++;if(d>0&&F.i===F.g.length-1){F.g.forEach(w=>srsAdd('f|'+w.it));ST.fq[F.l.id+'/'+F.gi]=1;save();F.done=true;renderFq();return}F.i=Math.max(0,F.i+d);F.flip=false;renderFq();fqSnd()},
  sitsay(j){SI.tok++;SI.play=false;sitPlay(j).then(()=>{if(SI)renderSit()})},
  async sitall(){if(SI.play){SI.tok++;SI.play=false;stopAudio();renderSit();return}SI.play=true;const my=SI.tok+1;for(let j=0;j<SI.s.ph.length;j++){if(!SI||!SI.play)return;const t=await sitPlay(j);if(!SI||SI.tok!==t)return;await sleep(500)}if(SI){SI.play=false;SI.cur=-1;renderSit()}},
@@ -413,7 +411,9 @@ Object.assign(A,{
   catch(e){P.err='مش قادر أفتح الميكروفون. اسمح للمتصفح بالميكروفون وجرب تاني.';renderPron()}}
 });
 /* ---------- router ---------- */
-function route(){const h=location.hash.replace(/^#\/?/,'').split('/');window.scrollTo(0,0);
+let SWIPE=null;(()=>{let sx=0,sy=0,t0=0,on=false;document.addEventListener('touchstart',e=>{if(!SWIPE||e.touches.length!==1){on=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;t0=Date.now();on=true},{passive:true});
+document.addEventListener('touchend',e=>{if(!on||!SWIPE)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2&&Date.now()-t0<1200){if(e.cancelable)e.preventDefault();SWIPE(dx<0?1:-1)}},{passive:false})})();
+function route(){SWIPE=null;const h=location.hash.replace(/^#\/?/,'').split('/');window.scrollTo(0,0);
  try{
  if(!h[0])viewHome();
  else if(h[0]==='cat')viewCat(h[1]);
