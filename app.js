@@ -50,8 +50,9 @@ let PACK=null,PIDX=null,PACK2=null,PIDX2=null;const BLOBS={};
 const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),Promise.all(['a0.dat','a1.dat','a2.dat','a3.dat','a4.dat'].map(n=>fetch(n).then(r=>r.blob()))).then(ps=>new Blob(ps))]).then(([i,b])=>{PIDX=i;PACK=b}).catch(()=>{});
 const pack2Ready=fetch('audio2.json').then(r=>r.json()).then(i=>fetch('b0.dat').then(r=>r.blob()).then(b=>{PIDX2=i;PACK2=b})).catch(()=>{});
 function clipURL(name){if(!BLOBS[name]){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e||!P)return null;BLOBS[name]=URL.createObjectURL(P.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
-function stopAudio(){audTok++;AU.pause()}
-function playA(name,rate){if(S&&S.seq){S.auto=false;S.seq=null}const my=++audTok;return new Promise(async res=>{
+function stopAudio(){audTok++;BK++;BKON=false;AU.pause()}
+let BK=0,BKON=false;
+function playA(name,rate){if(!playA._c){BK++;BKON=false}if(S&&S.seq){S.auto=false;S.seq=null}const my=++audTok;return new Promise(async res=>{
  if(!PACK)await packReady;if(my!==audTok||!PACK){res();return}
  const u=clipURL(name);if(!u){res();return}
  AU.onended=()=>{if(my===audTok)res()};AU.onerror=()=>{res()};
@@ -98,9 +99,14 @@ function renderStudy(full){const n=S.n,total=S.cards.length;
  $('#autob').innerHTML=S.auto?svg('pause')+' إيقاف':svg('play')+' تشغيل تلقائي';
  $('#rn').innerHTML=svg('repeat')+' تكرار: '+AR(ST.set.rep)+' مرات · '+(ST.set.mode==='ws'?'كلمة + جملة':'كلمة بس')+' · '+(ST.set.slow?'سرعة بطيئة':'سرعة عادي')+' · <a href="javascript:A.panel()" style="color:#1f8a4c;font-weight:700">إعدادات</a>';
  $('#pnl').innerHTML=S.panel?`<div class="panel"><div class="lbl">كام مرة النطق الإيطالي يتكرر</div><div class="seg">${[1,2,3,5].map(x=>`<button class="${ST.set.rep===x?'on':''}" onclick="A.set('rep',${x})">${AR(x)}</button>`).join('')}</div><div class="lbl">نمط التشغيل التلقائي</div><div class="seg"><button class="${ST.set.mode!=='ws'?'on':''}" onclick="A.set('mode','w')">كلمة بس</button><button class="${ST.set.mode==='ws'?'on':''}" onclick="A.set('mode','ws')">كلمة + جملة</button></div><div class="lbl">سرعة النطق</div><div class="seg"><button class="${!ST.set.slow?'on':''}" onclick="A.set('slow',false)">عادي</button><button class="${ST.set.slow?'on':''}" onclick="A.set('slow',true)">بطيء</button></div><div class="lbl">نطق المعنى بالعربي في التشغيل التلقائي</div><div class="seg"><button class="${ST.set.ara?'on':''}" onclick="A.set('ara',true)">شغّل</button><button class="${!ST.set.ara?'on':''}" onclick="A.set('ara',false)">اقفل</button></div></div>`:''}
-function updatePbtn(){const b=document.getElementById('pbtn');if(!b)return;const pl=!!(S&&S.auto)||(!AU.paused&&!AU.ended);b.classList.toggle('stop',pl);b.innerHTML=pl?svg('pause')+'<span>وقّف</span>':svg('repeat')+'<span>إعادة تشغيل</span>'}
+function pc(n,r){playA._c=1;const p=playA(n,r);playA._c=0;return p}
+async function playBack(k){const id=++BK;BKON=true;updatePbtn();const ok=()=>id===BK;
+ await pc(k.aa,1);
+ if(ok()&&k.t==='w'&&k.ei){await sleep(500);if(ok()){await pc(k.ei,rate());if(ok()&&k.ea){await sleep(500);if(ok())await pc(k.ea,1)}}}
+ if(ok()){BKON=false;updatePbtn()}}
+function updatePbtn(){const b=document.getElementById('pbtn');if(!b)return;const pl=!!(S&&S.auto)||BKON||(!AU.paused&&!AU.ended);b.classList.toggle('stop',pl);b.innerHTML=pl?svg('pause')+'<span>وقّف</span>':svg('repeat')+'<span>إعادة تشغيل</span>'}
 ['playing','pause','ended','emptied','error'].forEach(ev=>AU.addEventListener(ev,()=>setTimeout(updatePbtn,0)));
-function autoSnd(){if(!S||S.auto)return;const k=S.cards[S.i];if(!k)return;if(S.flip)playA(k.aa,1);else playA(k.ai,rate())}
+function autoSnd(){if(!S||S.auto)return;const k=S.cards[S.i];if(!k)return;if(S.flip)playBack(k);else playA(k.ai,rate())}
 let UNL=false;function unlockAudio(){if(UNL)return;UNL=true;if(AU.src&&!AU.paused)return;try{AU.muted=true;AU.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';const p=AU.play();const done=()=>{AU.muted=false};if(p&&p.then)p.then(()=>{if(AU.src.indexOf('data:audio/wav')===0)AU.pause();done()}).catch(done);else done()}catch(e){}}
 ['touchend','click'].forEach(ev=>document.addEventListener(ev,unlockAudio,{once:true,passive:true,capture:true}));
 
@@ -205,9 +211,9 @@ function viewProgress(){stopAudio();nav('#/progress');
 /* ---------- actions ---------- */
 const A={
  say(n){playA(n,1)},
- sayCard(){playA(S.cards[S.i].ai,rate())},sayAr(){playA(S.cards[S.i].aa,1)},sayEx(){playA(S.cards[S.i].ei,rate())},
+ sayCard(){playA(S.cards[S.i].ai,rate())},sayAr(){playBack(S.cards[S.i])},sayEx(){playA(S.cards[S.i].ei,rate())},
  flip(){S.flip=!S.flip;renderStudy();autoSnd()},
- pbtn(){const pl=S.auto||(!AU.paused&&!AU.ended);if(pl){S.auto=false;S.tok++;stopAudio();renderStudy();return}if(S.flip)A.sayAr();else A.sayCard()},
+ pbtn(){const pl=S.auto||BKON||(!AU.paused&&!AU.ended);if(pl){S.auto=false;S.tok++;stopAudio();renderStudy();return}if(S.flip)A.sayAr();else A.sayCard()},
  go(d){S.auto=false;S.tok++;stopAudio();S.i=Math.max(0,Math.min(S.cards.length-1,S.i+d));S.flip=false;renderStudy();autoSnd()},
  auto(){if(S.auto){S.auto=false;S.seq=null;S.tok++;stopAudio();renderStudy();return}S.auto=true;const t=++S.tok;renderStudy();startSeq(t)},
  mem(){const k=S.c.id+'|'+S.cards[S.i].it;if(ST.mem[k])delete ST.mem[k];else ST.mem[k]=1;save();renderStudy()},
