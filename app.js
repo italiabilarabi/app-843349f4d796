@@ -1,0 +1,191 @@
+'use strict';
+const IC={
+briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+cup:'<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2"/>',
+hash:'<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
+train:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4M15 21l-2-4"/><path d="M9 14h.01M15 14h.01"/>',
+home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+spk:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+play:'<path d="M7 4l13 8-13 8z"/>',pause:'<path d="M8 4v16M16 4v16"/>',
+lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+check:'<path d="M5 12l5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
+flame:'<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6"/>',
+grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+quiz:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+prev:'<path d="M9 5l7 7-7 7"/>',next:'<path d="M15 5l-7 7 7 7"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+trophy:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>',
+repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>'
+};
+const svg=n=>`<svg viewBox="0 0 24 24">${IC[n]||''}</svg>`;
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const $=s=>document.querySelector(s);
+const APP=$('#app');
+/* ---------- state ---------- */
+let ST=JSON.parse(localStorage.getItem('iba')||'null')||{done:{},mem:{},days:[],set:{rep:2,ara:true,slow:false}};
+const save=()=>localStorage.setItem('iba',JSON.stringify(ST));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function markDay(){const t=today();if(!ST.days.includes(t)){ST.days.push(t);save()}}
+function streak(){let n=0;const d=new Date();const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+ if(!ST.days.includes(f(d)))d.setDate(d.getDate()-1);
+ while(ST.days.includes(f(d))){n++;d.setDate(d.getDate()-1)}return n}
+/* ---------- helpers ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const cat=id=>CATS.find(c=>c.id===id);
+function nodesOf(c){const n=[];c.groups.forEach((g,gi)=>{n.push({id:'g'+gi,type:'group',gi,title:g.title,cards:g.cards});
+ if(gi%3===2){const gis=[gi-2,gi-1,gi];n.push({id:'r'+((gi-2)/3),type:'review',gis,title:'مراجعة المجموعات '+AR(gi-1)+' إلى '+AR(gi+1),cards:gis.flatMap(i=>c.groups[i].cards)})}});return n}
+const key=(c,n)=>c.id+'/'+n.id;
+const passed=(c,n)=>ST.done[key(c,n)]!==undefined;
+function unlocked(c,ns,i){return i===0||passed(c,ns[i-1])}
+/* ---------- audio ---------- */
+const AU=new Audio();AU.preload='auto';let audTok=0;
+let PACK=null,PIDX=null;const BLOBS={};
+const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),fetch('audio.bin').then(r=>r.blob())]).then(([i,b])=>{PIDX=i;PACK=b}).catch(()=>{});
+function clipURL(name){if(!BLOBS[name]){const e=PIDX[name];if(!e)return null;BLOBS[name]=URL.createObjectURL(PACK.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
+function stopAudio(){audTok++;AU.pause()}
+function playA(name,rate){const my=++audTok;return new Promise(async res=>{
+ if(!PACK)await packReady;if(my!==audTok||!PACK){res();return}
+ const u=clipURL(name);if(!u){res();return}
+ AU.onended=()=>{if(my===audTok)res()};AU.onerror=()=>{res()};
+ AU.src=u;AU.playbackRate=rate||1;
+ const p=AU.play();if(p&&p.catch)p.catch(()=>res());
+ const chk=setInterval(()=>{if(my!==audTok){clearInterval(chk);res()}},200);AU.addEventListener('ended',()=>clearInterval(chk),{once:true})})}
+const rate=()=>ST.set.slow?0.75:1;
+/* ---------- chrome ---------- */
+function brand(){return `<div class="brand"><img src="icon-192.png" alt=""><span>إيطاليا بالعربي</span><span class="chip sp">${svg('flame')} ${AR(streak())} أيام</span></div>`}
+function nav(on){const t=[['home','الرئيسية','#/'],['quiz','كويز سريع','#/quick'],['book','القواعد','#/grammar'],['flame','تقدمي','#/progress']];
+ $('#nav').innerHTML=t.map(([i,l,h])=>`<a href="${h}" class="${on===h?'on':''}">${svg(i)}${l}</a>`).join('')}
+const back=(h,l)=>`<a class="back" href="${h}">${svg('prev')}${l||'رجوع'}</a>`;
+/* ---------- home ---------- */
+function catProg(c){const ns=nodesOf(c);return[ns.filter(n=>passed(c,n)).length,ns.length]}
+function viewHome(){stopAudio();nav('#/');
+ const words=CATS.flatMap(c=>c.groups.flatMap(g=>g.cards.filter(k=>k.t==='w')));const d=new Date();const w=words[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%words.length];
+ APP.innerHTML=brand()+`<div class="head"><div class="h1">أهلاً يا بيتر</div><div class="sub">اختار القسم اللي عايز تذاكره · كلمات وجمل</div></div>
+ <div class="today"><div class="t"><div class="l">كلمة النهارده</div><div class="it">${w.it}</div><div class="ar">${w.ar}</div></div><button class="round" onclick="A.say('${w.ai}')" aria-label="استمع">${svg('spk')}</button></div>
+ <div class="grid">${CATS.map(c=>{const[p,t]=catProg(c);const cards=c.groups.length*10;return `<a class="cat" href="#/cat/${c.id}" style="background:${c.color};text-decoration:none"><span class="ic">${svg(c.icon)}</span><span><b>${c.name}</b><small>${AR(c.groups.length)} ${c.groups.length>2?'مجموعات':'مجموعة'} · ${AR(cards)} كارت</small><div class="bar"><i style="width:${p/t*100}%"></i></div></span></a>`}).join('')}</div>`}
+/* ---------- category ---------- */
+function viewCat(id){stopAudio();nav('#/');const c=cat(id);const ns=nodesOf(c);let cur=ns.findIndex((n,i)=>unlocked(c,ns,i)&&!passed(c,n));
+ APP.innerHTML=brand()+back('#/','الأقسام')+`<div class="head"><div class="h1">${c.name}</div><div class="sub">كل مجموعة ١٠ كروت · انجح في الكويز عشان تفتح اللي بعدها</div></div>`+ns.map((n,i)=>{
+  const open=unlocked(c,ns,i),done=passed(c,n);const sc=ST.done[key(c,n)];const isR=n.type==='review';
+  const label=isR?'مراجعة وكويز شامل':'مجموعة '+AR(n.gi+1);
+  const sub=done?`اتحفظت · أعلى نتيجة ${AR(sc)} من ${AR(isR?15:10)}`:open?(isR?'٣٠ كارت مراجعة ثم كويز شامل':n.title):'مقفولة · اتفتح بعد النجاح في اللي قبلها';
+  const col=done?'#1f8a4c':open?'#d9822b':'#b9b6aa';
+  return `<button class="node ${i===cur?'cur':''} ${open?'':'lock'}" ${open?`onclick="location.hash='#/study/${c.id}/${n.id}'"`:''}><span class="num" style="background:${col}">${done?svg('check'):open?(isR?svg('trophy'):AR(n.gi+1)):svg('lock')}</span><span class="txt"><b>${label}</b><span class="s">${sub}</span></span></button>`}).join('')}
+/* ---------- study ---------- */
+let S=null;
+function viewStudy(cid,nid){stopAudio();nav('#/');const c=cat(cid);const n=nodesOf(c).find(x=>x.id===nid);
+ S={c,n,cards:n.cards,i:0,flip:false,auto:false,tok:0,panel:false};markDay();renderStudy(true)}
+function cardHTML(){const k=S.cards[S.i];const long=k.it.length>16;
+ const mem=ST.mem[S.c.id+'|'+k.it];
+ if(!S.flip)return `<div class="card" onclick="A.flip()"><span class="tag">${k.t==='w'?'كلمة':'جملة'}</span><div class="big ic" style="--c:${S.c.color}">${svg(S.c.icon)}</div><div class="big it ${long?'long':''}">${k.it}</div><button class="spk" onclick="event.stopPropagation();A.sayCard()" aria-label="استمع">${svg('spk')}</button><div class="hint">دوس على الكارت عشان تشوف المعنى</div></div>`;
+ return `<div class="card back" onclick="A.flip()"><span class="tag">${k.t==='w'?'كلمة':'جملة'}</span><div class="it" style="font-size:19px;opacity:.85">${k.it}</div><div class="ar">${k.ar}</div>${k.t==='w'?`<div class="ex"><div class="it">${k.ex}</div><div class="a">${k.exar}</div></div>`:''}<button class="spk" onclick="event.stopPropagation();A.sayAr()" aria-label="استمع للعربي">${svg('spk')}</button></div>
+ <div class="row" style="margin-top:10px"><button class="btn o" style="color:${mem?'#fff':'inherit'};background:${mem?'#1f8a4c':'#fff'}" onclick="A.mem()">${mem?'اتحفظت ✓':'حافظها'}</button>${k.t==='w'?`<button class="btn o" onclick="A.sayEx()">${svg('spk')} الجملة</button>`:''}</div>`}
+function renderStudy(full){const n=S.n,total=S.cards.length;
+ if(full){APP.innerHTML=brand()+back('#/cat/'+S.c.id,S.c.name)+`<div class="head"><div class="h1">${S.n.type==='review'?'مراجعة':'مجموعة '+AR(S.n.gi+1)}</div><div class="sub" id="cnt"></div></div><div class="prog"><i id="pb"></i></div><div id="cw"></div><div class="row" style="margin-top:12px"><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" onclick="A.go(-1)">${svg('prev')} السابق</button><button class="btn g" style="flex:1.3;font-size:14px;white-space:nowrap" id="autob" onclick="A.auto()"></button><button class="btn o" style="flex:1;font-size:14px;white-space:nowrap;padding:14px 4px" onclick="A.go(1)">التالي ${svg('next')}</button></div><div id="pnl"></div><div class="note" id="rn"></div><div style="margin:14px 24px"><button class="btn g" style="background:#d9822b" onclick="location.hash='#/quiz/${S.c.id}/${S.n.id}'">ابدأ الكويز ${svg('next')}</button></div>`}
+ $('#cnt').textContent='كارت '+AR(S.i+1)+' من '+AR(total);$('#pb').style.width=((S.i+1)/total*100)+'%';$('#cw').innerHTML=cardHTML();
+ $('#autob').innerHTML=S.auto?svg('pause')+' إيقاف':svg('play')+' تشغيل تلقائي';
+ $('#rn').innerHTML=svg('repeat')+' تكرار: '+AR(ST.set.rep)+' مرات · '+(ST.set.slow?'سرعة بطيئة':'سرعة عادي')+' · <a href="javascript:A.panel()" style="color:#1f8a4c;font-weight:700">إعدادات</a>';
+ $('#pnl').innerHTML=S.panel?`<div class="panel"><div class="lbl">عدد مرات تكرار النطق الإيطالي</div><div class="seg">${[1,2,3,5].map(x=>`<button class="${ST.set.rep===x?'on':''}" onclick="A.set('rep',${x})">${AR(x)}</button>`).join('')}</div><div class="lbl">سرعة النطق</div><div class="seg"><button class="${!ST.set.slow?'on':''}" onclick="A.set('slow',false)">عادي</button><button class="${ST.set.slow?'on':''}" onclick="A.set('slow',true)">بطيء</button></div><div class="lbl">نطق المعنى بالعربي في التشغيل التلقائي</div><div class="seg"><button class="${ST.set.ara?'on':''}" onclick="A.set('ara',true)">شغّل</button><button class="${!ST.set.ara?'on':''}" onclick="A.set('ara',false)">اقفل</button></div></div>`:''}
+async function autoLoop(tok){while(S&&S.auto&&tok===S.tok){const k=S.cards[S.i];S.flip=false;renderStudy();
+  for(let r=0;r<ST.set.rep&&S.auto&&tok===S.tok;r++){await playA(k.ai,rate());await sleep(600)}
+  if(!(S.auto&&tok===S.tok))return;S.flip=true;renderStudy();
+  if(ST.set.ara){await playA(k.aa,1)}await sleep(1400);
+  if(!(S.auto&&tok===S.tok))return;
+  if(S.i<S.cards.length-1){S.i++}else{S.auto=false;S.flip=false;renderStudy();return}}}
+/* ---------- quiz ---------- */
+let Q=null;
+function makeQ(cards,n,c){const pool=c?c.groups.flatMap(g=>g.cards):cards;
+ const base=shuffle(cards);const sel=[];while(sel.length<n)sel.push(...shuffle(base).slice(0,n-sel.length));
+ const types=['m','p','m','p','r'];
+ return sel.map((k,i)=>{const t=types[i%5];const same=pool.filter(x=>x.t===k.t&&x.it!==k.it);const others=shuffle(same.length>=2?same:pool.filter(x=>x.it!==k.it));
+  const field=t==='r'?'it':(t==='p'?'it':'ar');const seen=new Set([k[field]]);const d=[];for(const o of others){if(!seen.has(o[field])){seen.add(o[field]);d.push(o);if(d.length===2)break}}
+  const opts=shuffle([k,...d]).map(o=>o[field]);return{k,t,opts,ans:k[field]}})}
+function viewQuiz(cid,nid){stopAudio();nav('#/');const c=cat(cid);const n=nodesOf(c).find(x=>x.id===nid);const isR=n.type==='review';
+ Q={c,n,qs:makeQ(n.cards,isR?15:10,c),i:0,score:0,pass:isR?12:8,ans:false,mode:'node'};markDay();renderQ()}
+function viewQuick(){stopAudio();nav('#/quick');
+ const cards=CATS.flatMap(c=>nodesOf(c).filter(n=>n.type==='group'&&(passed(c,n)||(ST.visited||{})[key(c,n)])).flatMap(n=>n.cards));
+ if(cards.length<5){APP.innerHTML=brand()+`<div class="head"><div class="h1">كويز سريع</div><div class="sub">كويز عشوائي على الكروت اللي ذاكرتها</div></div><div class="gbox"><p>لسه ما ذاكرتش كروت كفاية. افتح أي قسم وابدأ أول مجموعة، وبعدها الكويز السريع هيشتغل هنا.</p></div><div style="margin:14px 24px"><a class="btn g" href="#/" style="text-decoration:none">روح للأقسام</a></div>`;return}
+ Q={c:null,n:null,qs:makeQ(cards,10,null),i:0,score:0,pass:0,ans:false,mode:'quick'};renderQ()}
+function renderQ(){const q=Q.qs[Q.i];const tot=Q.qs.length;
+ if(Q.i>=tot)return renderRes();
+ const head=brand()+(Q.mode==='node'?back('#/study/'+Q.c.id+'/'+Q.n.id,'رجوع للكروت'):back('#/','خروج'))+`<div class="head"><div class="h1">كويز${Q.mode==='node'?' · '+Q.c.name:' سريع'}</div><div class="sub">سؤال ${AR(Q.i+1)} من ${AR(tot)}</div></div><div class="prog"><i style="width:${Q.i/tot*100}%"></i></div>`;
+ let qb='';
+ if(q.t==='m')qb=`<div class="p">إيه معنى الكلمة دي؟</div><div class="w it">${q.k.it}</div><button class="round" style="margin:0 auto" onclick="A.say('${q.k.ai}')">${svg('spk')}</button>`;
+ if(q.t==='p')qb=`<div class="p">اسمع وقول إيه اللي سمعته</div><button class="spk" style="margin:12px auto" onclick="A.say('${q.k.ai}')">${svg('spk')}</button>`;
+ if(q.t==='r')qb=`<div class="p">إزاي تقول بالإيطالي؟</div><div class="w">${q.k.ar}</div>`;
+ const it=q.t!=='m';
+ APP.innerHTML=head+`<div class="q">${qb}</div>`+q.opts.map((o,i)=>`<button class="opt ${it?'it':''}" id="o${i}" onclick="A.pick(${i})">${o}</button>`).join('')+`<div id="fb"></div>`;
+ if(q.t==='p'&&!Q.ans)setTimeout(()=>playA(q.k.ai,1),300)}
+function renderRes(){const ok=Q.mode==='quick'||Q.score>=Q.pass;const tot=Q.qs.length;const perfect=Q.score===tot;
+ if(Q.mode==='node'){const k=key(Q.c,Q.n);if(ok&&(ST.done[k]===undefined||Q.score>ST.done[k])){ST.done[k]=Q.score}if(perfect)ST.perfect=(ST.perfect||0)+1;save()}
+ const ns=Q.mode==='node'?nodesOf(Q.c):[];const nxt=ns[ns.findIndex(n=>n.id===Q.n.id)+1];
+ APP.innerHTML=brand()+`<div class="res"><div class="c" style="background:${ok?'#1f8a4c':'#c8443a'}">${svg(ok?'trophy':'x')}</div><div class="big">${AR(Q.score)} / ${AR(tot)}</div><div class="h1" style="margin-top:8px">${Q.mode==='quick'?'برافو! خلّصت الكويز':ok?'برافو! نجحت':'قريب! محتاج '+AR(Q.pass)+' على الأقل'}</div><div class="sub" style="margin:8px 0 18px">${Q.mode==='node'?(ok?(nxt?'المجموعة اللي بعدها اتفتحت':'خلّصت القسم ده كله'):'راجع الكروت وجرب تاني'):'كمّل كل يوم عشان السلسلة متتقطعش'}</div>
+ ${Q.mode==='node'?(ok?(nxt?`<button class="btn g" onclick="location.hash='#/cat/${Q.c.id}'">كمّل للمجموعة اللي بعدها</button>`:`<button class="btn g" onclick="location.hash='#/'">رجوع للأقسام</button>`):`<button class="btn g" onclick="location.hash='#/study/${Q.c.id}/${Q.n.id}'">راجع الكروت</button><div style="height:10px"></div><button class="btn o" onclick="location.hash='#/quiz/${Q.c.id}/${Q.n.id}';location.reload()">جرب الكويز تاني</button>`):`<button class="btn g" onclick="location.hash='#/quick';A.rq()">كويز تاني</button>`}</div>`}
+/* ---------- grammar ---------- */
+function viewGrammar(){stopAudio();nav('#/grammar');
+ APP.innerHTML=brand()+`<div class="head"><div class="h1">القواعد</div><div class="sub">شرح قصير بالمصري، مثال، وكويز صغير</div></div>`+GRAM.map((g,i)=>`<button class="node" onclick="location.hash='#/gram/${i}'"><span class="num" style="background:#2f6fb3">${AR(i+1)}</span><span class="txt"><b class="it" style="direction:rtl">${g.title}</b><span class="s">${AR(g.ex.length)} أمثلة · كويز من ${AR(g.q.length)} أسئلة${ST.done['gram/'+i]!==undefined?' · خلّصته':''}</span></span></button>`).join('')}
+let G=null;
+function viewGram(i){stopAudio();nav('#/grammar');const g=GRAM[i];G={i,qi:0,score:0,ans:false,opts:g.q.map(q=>shuffle([q[1],...q[2]]))};markDay();renderGram()}
+function renderGram(){const g=GRAM[G.i];
+ APP.innerHTML=brand()+back('#/grammar','القواعد')+`<div class="head"><div class="h1">${g.title}</div></div><div class="gbox"><p>${g.text}</p><div class="gt">${g.table.map((t,j)=>`<div><span class="it">${t[0]}</span><span>${t[1]}</span></div>`).join('')}</div></div>
+ <div class="gbox"><b>أمثلة</b>${g.ex.map((e,j)=>`<div class="exr"><div class="t"><div class="it">${e[0]}</div><div class="a">${e[1]}</div></div><button class="round sm" onclick="A.say('${g.exA[j]}')">${svg('spk')}</button></div>`).join('')}</div>
+ <div class="gbox" id="gq"></div>`;renderGQ()}
+function renderGQ(){const g=GRAM[G.i];const el=$('#gq');
+ if(G.qi>=g.q.length){const ok=G.score===g.q.length;if(ok){ST.done['gram/'+G.i]=G.score;save()}
+  el.innerHTML=`<b>النتيجة: ${AR(G.score)} من ${AR(g.q.length)}</b><p style="margin-top:6px">${ok?'ممتاز! خلّصت الدرس.':'قريب! اقرا الشرح وجرب تاني.'}</p><button class="btn g" style="margin-top:10px" onclick="A.regram()">${ok?'كرر الكويز':'جرب تاني'}</button>${G.i<GRAM.length-1?`<button class="btn o" style="margin-top:8px" onclick="location.hash='#/gram/${G.i+1}'">الدرس اللي بعده</button>`:''}`;return}
+ const q=g.q[G.qi];el.innerHTML=`<b>كويز صغير: سؤال ${AR(G.qi+1)} من ${AR(g.q.length)}</b><div class="it" style="font-size:22px;font-weight:700;margin:12px 0;text-align:center">${q[0]}</div>`+G.opts[G.qi].map((o,i)=>`<button class="opt it" style="margin:8px 0;width:100%" id="go${i}" onclick="A.gpick(${i})">${o}</button>`).join('')+'<div id="gfb"></div>'}
+/* ---------- progress ---------- */
+function viewProgress(){stopAudio();nav('#/progress');
+ const sk=streak();const mem=Object.keys(ST.mem).length;const groups=CATS.reduce((a,c)=>a+nodesOf(c).filter(n=>n.type==='group'&&passed(c,n)).length,0);
+ const catsDone=CATS.filter(c=>{const ns=nodesOf(c);return ns.every(n=>passed(c,n))}).length;
+ const dn=['أ','ا','ث','أ','خ','ج','س'];const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const f=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([['ح','ن','ث','ر','خ','ج','س'][d.getDay()],ST.days.includes(f)])}
+ const B=[['star','أول نجاح',groups>=1],['book','١٠ مجموعات',groups>=10],['flame','٣ أيام ورا بعض',sk>=3],['flame','٧ أيام ورا بعض',sk>=7],['check','٢٠ كلمة محفوظة',mem>=20],['trophy','كويز كامل ١٠/١٠',(ST.perfect||0)>=1],['cup','سيد الأكل',(()=>{const c=cat('food');return nodesOf(c).every(n=>passed(c,n))})()],['briefcase','سيد الشغل',(()=>{const c=cat('work');return nodesOf(c).every(n=>passed(c,n))})()],['hash','عمّ الأرقام',(()=>{const c=cat('numbers');return nodesOf(c).every(n=>passed(c,n))})()]];
+ APP.innerHTML=brand()+`<div class="head"><div class="h1">تقدمي</div><div class="sub">السلسلة اليومية والإنجازات</div></div>
+ <div class="streak">${svg('flame')}<div class="n">${AR(sk)} ${sk===1?'يوم':'أيام'} ورا بعض</div><div style="font-size:13px;opacity:.92">${ST.days.includes(today())?'برافو! كده خلّصت نشاط النهارده':'ذاكر النهارده عشان تحافظ على السلسلة'}</div><div class="days">${days.map(d=>`<i class="${d[1]?'on':''}">${d[0]}</i>`).join('')}</div></div>
+ <div class="stats"><div>${svg('book')}<b>${AR(mem)}</b><small>كلمة محفوظة</small></div><div>${svg('check')}<b>${AR(groups)}</b><small>مجموعات خلصت</small></div><div>${svg('grid')}<b>${AR(catsDone)}</b><small>أقسام خلصت</small></div></div>
+ <div class="gbox"><b>إنجازاتك</b><div class="badges">${B.map(b=>`<div class="badge ${b[2]?'on':''}"><div class="b">${svg(b[0])}</div>${b[1]}</div>`).join('')}</div></div>
+ <div class="note">التقدم محفوظ على جهازك.</div>`}
+/* ---------- actions ---------- */
+const A={
+ say(n){playA(n,1)},
+ sayCard(){playA(S.cards[S.i].ai,rate())},sayAr(){playA(S.cards[S.i].aa,1)},sayEx(){playA(S.cards[S.i].ei,rate())},
+ flip(){S.flip=!S.flip;renderStudy()},
+ go(d){S.auto=false;S.tok++;stopAudio();S.i=Math.max(0,Math.min(S.cards.length-1,S.i+d));S.flip=false;renderStudy()},
+ auto(){if(S.auto){S.auto=false;S.tok++;stopAudio();renderStudy();return}S.auto=true;const t=++S.tok;renderStudy();autoLoop(t)},
+ mem(){const k=S.c.id+'|'+S.cards[S.i].it;if(ST.mem[k])delete ST.mem[k];else ST.mem[k]=1;save();renderStudy()},
+ panel(){S.panel=!S.panel;renderStudy()},
+ set(k,v){ST.set[k]=v;save();renderStudy()},
+ pick(i){if(Q.ans)return;Q.ans=true;const q=Q.qs[Q.i];const ok=q.opts[i]===q.ans;if(ok)Q.score++;
+  q.opts.forEach((o,j)=>{const b=$('#o'+j);b.disabled=true;if(o===q.ans)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+  if(q.t!=='m')playA(q.k.ai,1);
+  $('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok?'صح! ':'غلط. '}<span class="it" style="font-weight:800">${q.k.it}</span> = ${q.k.ar}</div><div style="margin:10px 24px"><button class="btn g" onclick="A.nextQ()">${Q.i===Q.qs.length-1?'شوف النتيجة':'السؤال اللي بعده'}</button></div>`},
+ nextQ(){Q.i++;Q.ans=false;renderQ()},
+ rq(){location.reload()},
+ gpick(i){const q=GRAM[G.i].q[G.qi];if(G.ans)return;G.ans=true;const ok=G.opts[G.qi][i]===q[1];if(ok)G.score++;
+  G.opts[G.qi].forEach((o,j)=>{const b=$('#go'+j);b.disabled=true;if(o===q[1])b.classList.add('ok');else if(j===i)b.classList.add('no')});
+  $('#gfb').innerHTML=`<div class="fb ${ok?'ok':'no'}" style="margin:8px 0">${ok?'صح!':'غلط. الصح: '+q[1]}</div><button class="btn g" onclick="A.gnext()">${G.qi===GRAM[G.i].q.length-1?'النتيجة':'التالي'}</button>`},
+ gnext(){G.qi++;G.ans=false;renderGQ()},
+ regram(){viewGram(G.i)}
+};
+window.A=A;
+/* ---------- router ---------- */
+function route(){const h=location.hash.replace(/^#\/?/,'').split('/');window.scrollTo(0,0);
+ try{
+ if(!h[0])viewHome();
+ else if(h[0]==='cat')viewCat(h[1]);
+ else if(h[0]==='study'){viewStudy(h[1],h[2]);ST.visited=ST.visited||{};ST.visited[h[1]+'/'+h[2]]=1;save()}
+ else if(h[0]==='quiz')viewQuiz(h[1],h[2]);
+ else if(h[0]==='quick')viewQuick();
+ else if(h[0]==='grammar')viewGrammar();
+ else if(h[0]==='gram')viewGram(+h[1]);
+ else if(h[0]==='progress')viewProgress();
+ else viewHome()}catch(e){APP.innerHTML='<div class="gbox"><p>حصلت مشكلة. <a href="#/">ارجع للرئيسية</a></p></div>';console.error(e)}}
+window.addEventListener('hashchange',route);route();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
