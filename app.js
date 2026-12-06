@@ -51,11 +51,12 @@ const packReady=Promise.all([fetch('audio.json').then(r=>r.json()),Promise.all([
 let PACK3=null,PIDX3=null;const pack3Ready=fetch('audio3.json').then(r=>r.json()).then(j=>Promise.all(Array.from({length:j.parts},(_,i)=>fetch('c'+i+'.dat').then(r=>r.blob()))).then(ps=>{PIDX3=j.idx;PACK3=new Blob(ps)})).catch(()=>{});
 const pack2Ready=fetch('audio2.json').then(r=>r.json()).then(i=>fetch('b0.dat').then(r=>r.blob()).then(b=>{PIDX2=i;PACK2=b})).catch(()=>{});
 const LZ={};function loadPack(n){if(LZ[n])return LZ[n].p;const p=fetch(n+'.json').then(r=>r.json()).then(j=>Promise.all(Array.from({length:j.parts},(_,i)=>fetch(n+'_'+i+'.dat').then(r=>r.blob()))).then(ps=>{LZ[n].idx=j.idx;LZ[n].blob=new Blob(ps)}));LZ[n]={p};return p}
+const d14Ready=fetch('d14.json').then(r=>r.json()).then(j=>fetch('d14_0.dat').then(r=>r.blob()).then(b=>{LZ.d14={idx:j.idx,blob:b,p:Promise.resolve()}})).catch(()=>{});
 function clipURL(name){if(!BLOBS[name]){let e=PIDX&&PIDX[name],P=PACK;if(!e&&PIDX2&&PIDX2[name]){e=PIDX2[name];P=PACK2}if(!e&&PIDX3&&PIDX3[name]){e=PIDX3[name];P=PACK3}if(!e)for(const n in LZ){const z=LZ[n];if(z.idx&&z.idx[name]){e=z.idx[name];P=z.blob;break}}if(!e||!P)return null;BLOBS[name]=URL.createObjectURL(P.slice(e[0],e[0]+e[1],'audio/mpeg'))}return BLOBS[name]}
 function stopAudio(){audTok++;BK++;BKON=false;AU.pause()}
 let BK=0,BKON=false;
 function playA(name,rate){if(!playA._c){BK++;BKON=false}if(S&&S.seq){S.auto=false;S.seq=null}const my=++audTok;return new Promise(async res=>{
- if(!PACK)await packReady;if(!PACK3)await pack3Ready;if(my!==audTok||!PACK){res();return}
+ if(!PACK)await packReady;if(!PACK3)await pack3Ready;await d14Ready;if(my!==audTok||!PACK){res();return}
  const u=clipURL(name);if(!u){res();return}
  AU.onended=()=>{if(my===audTok)res()};AU.onerror=()=>{res()};
  AU.muted=false;AU.src=u;AU.playbackRate=rate||1;
